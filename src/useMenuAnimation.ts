@@ -1,0 +1,97 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { AccessibilityInfo, Animated, Easing } from 'react-native';
+
+import type { MenuAnimation } from './types';
+
+const SLIDE_DISTANCE = 8;
+const EASE_OUT = Easing.out(Easing.ease);
+
+type Settings = {
+  animation?: MenuAnimation;
+  duration?: number;
+  easing?: (value: number) => number;
+};
+
+export function useMenuAnimation({
+  animation = 'unfold',
+  duration = 200,
+  easing = EASE_OUT,
+}: Settings) {
+  const [progress] = useState(() => new Animated.Value(0));
+  const reduceMotion = useReduceMotion();
+
+  // Kept in a ref so that `animate` never changes: a parent passing a new
+  // easing function on each render must not restart a running animation.
+  const timing = useRef({ duration, easing });
+  useLayoutEffect(() => {
+    timing.current = { duration, easing };
+  });
+
+  // Starting an animation stops the previous one and carries on from its value.
+  const animate = useCallback(
+    (toValue: 0 | 1, onFinished: () => void) => {
+      Animated.timing(progress, {
+        ...timing.current,
+        toValue,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) onFinished();
+      });
+    },
+    [progress]
+  );
+
+  /** Styles for a window and the content inside it. */
+  function getStyles(height: number, opensUpward: boolean) {
+    const move = (from: number, to: number) => ({
+      translateY: progress.interpolate({
+        inputRange: [0, 1],
+        outputRange: [from, to],
+      }),
+    });
+
+    switch (reduceMotion ? 'fade' : animation) {
+      case 'unfold': {
+        // The clipping window slides out from the trigger while its content
+        // moves the opposite way, so the list itself appears to stand still.
+        const hidden = opensUpward ? height : -height;
+        return {
+          window: { overflow: 'hidden' as const, transform: [move(hidden, 0)] },
+          content: { transform: [move(-hidden, 0)] },
+        };
+      }
+      case 'slide': {
+        const from = opensUpward ? SLIDE_DISTANCE : -SLIDE_DISTANCE;
+        return {
+          window: { opacity: progress, transform: [move(from, 0)] },
+          content: {},
+        };
+      }
+      case 'fade':
+        return { window: { opacity: progress }, content: {} };
+    }
+  }
+
+  return { progress, animate, getStyles };
+}
+
+function useReduceMotion() {
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
+    const subscription = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      setReduceMotion
+    );
+    return () => subscription.remove();
+  }, []);
+
+  return reduceMotion;
+}

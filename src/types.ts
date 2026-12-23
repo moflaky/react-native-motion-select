@@ -1,2 +1,63 @@
+import type { ReactNode } from 'react';
+import type { Animated, StyleProp, ViewStyle } from 'react-native';
+
 /** The safe area at the top and bottom of the screen that the list must avoid. */
 export type Insets = { top: number; bottom: number };
+
+export type Option<T extends string | number> = {
+  label: string;
+  value: T;
+  disabled?: boolean;
+};
+
+export type MenuAnimation = 'unfold' | 'slide' | 'fade';
+
+export type RenderTriggerProps<T extends string | number> = {
+  selected: Option<T> | null;
+  isOpen: boolean;
+  disabled: boolean;
+  /** 0 when closed, 1 when open. Native driven: use it for transform and opacity only. */
+  progress: Animated.Value;
+};
+
+export type RenderOptionProps<T extends string | number> = {
+  option: Option<T>;
+  isSelected: boolean;
+};
+
+export type MotionSelectProps<T extends string | number> = {
+  /** The choices, in the order they are listed. Values must be unique. */
+  options: Option<T>[];
+  /** The selected option's value, or null for no selection. */
+  value: T | null;
+  /** Called with the new value once the list has closed. */
+  onChange: (value: T) => void;
+  /** What screen readers call this select. */
+  accessibilityLabel: string;
+  /** Shown while nothing is selected. Defaults to 'Select…'. */
+  placeholder?: string;
+  /** Stops the list from opening. Defaults to false. */
+  disabled?: boolean;
+  /** How the list appears. Always 'fade' when reduced motion is on. Defaults to 'unfold'. */
+  animation?: MenuAnimation;
+  /** Length of the animation in milliseconds. 0 is instant. Defaults to 200. */
+  duration?: number;
+  /** Timing curve of the animation. Defaults to ease out. */
+  easing?: (value: number) => number;
+  /** Row height, scaled up with the phone's font size. Defaults to 48. */
+  optionHeight?: number;
+  /** The tallest the list can be before it scrolls. Defaults to 320. */
+  maxHeight?: number;
+  /** Screen edges the list must stay clear of. Defaults to none. */
+  insets?: Insets;
+  /** Replaces the built-in trigger contents and styling. `style` still applies. */
+  renderTrigger?: (props: RenderTriggerProps<T>) => ReactNode;
+  /** Replaces a row's contents. Pressing and accessibility stay built in. */
+  renderOption?: (props: RenderOptionProps<T>) => ReactNode;
+  /** Style of the trigger. */
+  style?: StyleProp<ViewStyle>;
+  /** Style of the list: background, border, shadow and so on. */
+  menuStyle?: StyleProp<ViewStyle>;
+  /** Test ID of the trigger. */
+  testID?: string;
+};

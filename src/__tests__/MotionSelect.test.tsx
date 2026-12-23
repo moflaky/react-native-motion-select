@@ -1,0 +1,367 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useState, type ReactNode } from 'react';
+import {
+  AccessibilityInfo,
+  Dimensions,
+  Keyboard,
+  Platform,
+  Text,
+} from 'react-native';
+
+import { MotionSelect, type MotionSelectProps } from '../index';
+
+// React Native's own Modal mock unmounts a hidden modal. The real one stays in
+// the tree on iOS, where it calls onDismiss.
+jest.mock('react-native/Libraries/Modal/Modal', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  return {
+    __esModule: true,
+    default: (props: { visible: boolean; children: ReactNode }) =>
+      createElement(
+        'Modal',
+        { ...props, testID: 'modal' },
+        props.visible ? props.children : undefined
+      ),
+  };
+});
+
+// Every View in the test renderer shares this mock.
+const native = jest.requireActual<{
+  default: { measureInWindow: jest.Mock };
+}>('@react-native/jest-preset/jest/MockNativeMethods').default;
+
+type Measured = (x: number, y: number, width: number, height: number) => void;
+
+function measureViews(deliver: (measure: () => void) => void = (run) => run()) {
+  native.measureInWindow.mockImplementation(function (
+    this: { props: { accessibilityRole?: string } },
+    callback: Measured
+  ) {
+    const isTrigger = this.props.accessibilityRole === 'combobox';
+    deliver(() =>
+      isTrigger ? callback(20, 100, 200, 48) : callback(0, 0, 400, 800)
+    );
+  });
+}
+
+const options = [
+  { label: 'Small', value: 's' },
+  { label: 'Medium', value: 'm' },
+  { label: 'Large', value: 'l', disabled: true },
+];
+
+type Props = Partial<MotionSelectProps<string>>;
+
+function Select({ value: initial = null, onChange, ...props }: Props) {
+  const [value, setValue] = useState(initial);
+  return (
+    <MotionSelect
+      options={options}
+      accessibilityLabel="Size"
+      {...props}
+      value={value}
+      onChange={(next) => {
+        onChange?.(next);
+        setValue(next);
+      }}
+    />
+  );
+}
+
+const trigger = () => screen.getByRole('combobox', { name: 'Size' });
+const modal = () => screen.getByTestId('modal');
+const backdrop = () => screen.getByTestId('motion-select-backdrop');
+const option = (name: string) => screen.getByRole('menuitem', { name });
+const items = () => screen.queryAllByRole('menuitem');
+
+const finishAnimations = () => act(() => jest.runAllTimers());
+
+async function open() {
+  await fireEvent.press(trigger());
+  await fireEvent(modal(), 'show');
+  await finishAnimations();
+}
+
+// Lets the list animate away, then does what iOS does once the modal is gone.
+async function finishClosing() {
+  await finishAnimations();
+  if (Platform.OS === 'ios') await fireEvent(modal(), 'dismiss');
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  measureViews();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+it('shows the placeholder, or the selected label', async () => {
+  const { rerender } = await render(<Select />);
+  expect(screen.getByText('Select…')).toBeOnTheScreen();
+
+  await rerender(<Select placeholder="Pick a size" />);
+  expect(screen.getByText('Pick a size')).toBeOnTheScreen();
+
+  await render(<Select value="m" />);
+  expect(screen.getByText('Medium')).toBeOnTheScreen();
+  expect(trigger()).toHaveAccessibilityValue({ text: 'Medium' });
+});
+
+it('shows the options when opened, with their states', async () => {
+  await render(<Select value="m" />);
+  expect(items()).toHaveLength(0);
+  expect(trigger()).toBeCollapsed();
+
+  await open();
+
+  expect(items()).toHaveLength(3);
+  expect(trigger()).toBeExpanded();
+  expect(option('Medium')).toBeSelected();
+  expect(option('Small')).not.toBeSelected();
+  expect(option('Large')).toBeDisabled();
+});
+
+describe.each(['ios', 'android'] as const)('selecting on %s', (os) => {
+  beforeEach(() => jest.replaceProperty(Platform, 'OS', os));
+
+  it('calls onChange once, after the modal is gone', async () => {
+    const onChange = jest.fn(() => expect(modal().props.visible).toBe(false));
+    await render(<Select onChange={onChange} />);
+    await open();
+
+    await fireEvent.press(option('Small'));
+    expect(onChange).not.toHaveBeenCalled();
+    await finishAnimations();
+    if (os === 'ios') {
+      expect(onChange).not.toHaveBeenCalled();
+      await fireEvent(modal(), 'dismiss');
+    }
+
+    expect(onChange.mock.calls).toEqual([['s']]);
+    expect(items()).toHaveLength(0);
+    expect(screen.getByText('Small')).toBeOnTheScreen();
+  });
+
+  it('calls onChange once when an option is double tapped', async () => {
+    const onChange = jest.fn();
+    await render(<Select onChange={onChange} />);
+    await open();
+
+    await fireEvent.press(option('Small'));
+    await fireEvent.press(option('Small'));
+    await fireEvent.press(option('Medium'));
+    await finishClosing();
+
+    expect(onChange.mock.calls).toEqual([['s']]);
+  });
+});
+
+it('closes without onChange when the selected option is tapped', async () => {
+  const onChange = jest.fn();
+  await render(<Select value="m" onChange={onChange} />);
+  await open();
+
+  await fireEvent.press(option('Medium'));
+  await finishClosing();
+
+  expect(items()).toHaveLength(0);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it('stays open when a disabled option is tapped', async () => {
+  const onChange = jest.fn();
+  await render(<Select onChange={onChange} />);
+  await open();
+
+  await fireEvent.press(option('Large'));
+  await finishAnimations();
+
+  expect(items()).toHaveLength(3);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it('does not open when disabled', async () => {
+  await render(<Select disabled />);
+  expect(trigger()).toBeDisabled();
+
+  await fireEvent.press(trigger());
+
+  expect(modal().props.visible).toBe(false);
+});
+
+it.each([
+  ['the backdrop is tapped', () => fireEvent.press(backdrop())],
+  ['Android back is pressed', () => fireEvent(modal(), 'requestClose')],
+])('closes without onChange when %s', async (_, dismiss) => {
+  const onChange = jest.fn();
+  await render(<Select onChange={onChange} />);
+  await open();
+
+  await dismiss();
+  await finishClosing();
+
+  expect(items()).toHaveLength(0);
+  expect(trigger()).toBeCollapsed();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it('stays closed when closed before measuring completes', async () => {
+  const pending: (() => void)[] = [];
+  measureViews((measure) => pending.push(measure));
+  await render(<Select />);
+  await fireEvent.press(trigger());
+  await fireEvent(modal(), 'show');
+  expect(items()).toHaveLength(0);
+
+  await fireEvent(modal(), 'requestClose');
+  await finishClosing();
+  await act(() => {
+    while (pending.length) pending.shift()?.();
+  });
+  await finishAnimations();
+
+  expect(modal().props.visible).toBe(false);
+  expect(items()).toHaveLength(0);
+});
+
+it('waits for the keyboard to hide before opening', async () => {
+  let hideKeyboard = () => {};
+  const remove = jest.fn();
+  jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+  const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+  const listen = jest
+    .spyOn(Keyboard, 'addListener')
+    .mockImplementation((_, listener) => {
+      const at = { screenX: 0, screenY: 0, width: 0, height: 0 };
+      hideKeyboard = () =>
+        listener({
+          duration: 0,
+          easing: 'keyboard',
+          endCoordinates: at,
+          startCoordinates: at,
+          isEventFromThisApp: true,
+        });
+      return { remove };
+    });
+  await render(<Select />);
+
+  await fireEvent.press(trigger());
+  await fireEvent.press(trigger());
+
+  expect(dismiss).toHaveBeenCalled();
+  expect(listen).toHaveBeenCalledTimes(1);
+  expect(modal().props.visible).toBe(false);
+
+  await act(() => hideKeyboard());
+
+  expect(remove).toHaveBeenCalled();
+  expect(modal().props.visible).toBe(true);
+});
+
+it('closes at once when the screen rotates, and can reopen', async () => {
+  const window = Dimensions.get('window');
+  await render(<Select />);
+  await open();
+
+  await act(() =>
+    Dimensions.set({
+      window: { ...window, width: window.height, height: window.width },
+    })
+  );
+
+  expect(modal().props.visible).toBe(false);
+  await open();
+  expect(items()).toHaveLength(3);
+  await act(() => Dimensions.set({ window }));
+});
+
+it('opens again after closing', async () => {
+  const onChange = jest.fn();
+  await render(<Select onChange={onChange} />);
+  await open();
+  await fireEvent.press(option('Small'));
+  await finishClosing();
+
+  await open();
+  expect(option('Small')).toBeSelected();
+  await fireEvent.press(option('Medium'));
+  await finishClosing();
+
+  expect(onChange.mock.calls).toEqual([['s'], ['m']]);
+});
+
+it('opens a long list at the selection, with the rows above it drawn', async () => {
+  const numbers = Array.from({ length: 200 }, (_, index) => ({
+    label: `Number ${index + 1}`,
+    value: String(index + 1),
+  }));
+  await render(<Select options={numbers} value="200" />);
+
+  await fireEvent.press(trigger());
+  await fireEvent(modal(), 'show');
+
+  // Jest's phone has double-size text, so three rows and a bit fit in the list.
+  expect(option('Number 197')).toBeOnTheScreen();
+  expect(option('Number 200')).toBeSelected();
+  expect(items().length).toBeLessThan(30);
+});
+
+// The names of the animated style properties around an option.
+function animatedProperties() {
+  const names = new Set<string>();
+  for (let node = option('Small').parent; node; node = node.parent) {
+    const style = [node.props.style].flat(Infinity);
+    for (const entry of style) {
+      if (entry?.transform) names.add('transform');
+      if (entry?.opacity !== undefined) names.add('opacity');
+    }
+  }
+  return [...names];
+}
+
+it('unfolds by default, and only fades with reduced motion', async () => {
+  await render(<Select />);
+  await open();
+  expect(animatedProperties()).toEqual(['transform']);
+
+  jest
+    .mocked(AccessibilityInfo.isReduceMotionEnabled)
+    .mockResolvedValueOnce(true);
+  await screen.unmount();
+  await render(<Select />);
+  await open();
+  expect(animatedProperties()).toEqual(['opacity']);
+});
+
+it('renders a custom trigger and custom options', async () => {
+  const onChange = jest.fn();
+  await render(
+    <Select
+      onChange={onChange}
+      renderTrigger={({ selected, isOpen }) => (
+        <Text>
+          {selected?.label ?? 'none'} {isOpen ? 'open' : 'shut'}
+        </Text>
+      )}
+      renderOption={({ option: item, isSelected }) => (
+        <Text>
+          {isSelected ? '* ' : ''}
+          {item.value}
+        </Text>
+      )}
+    />
+  );
+  expect(screen.getByText('none shut')).toBeOnTheScreen();
+
+  await open();
+  expect(screen.getByText('none open')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('m'));
+  await finishClosing();
+
+  expect(screen.getByText('Medium shut')).toBeOnTheScreen();
+  await open();
+  expect(screen.getByText('* m')).toBeOnTheScreen();
+});
