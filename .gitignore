@@ -1,0 +1,8 @@
+node_modules/
+lib/
+.expo/
+.vscode/
+.idea/
+.DS_Store
+*.log
+*.tgz
