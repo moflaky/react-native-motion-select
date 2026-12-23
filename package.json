@@ -18,7 +18,7 @@
   "scripts": {
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
     "typecheck": "tsc",
-    "test": "jest --passWithNoTests",
+    "test": "jest",
     "build": "bob build",
     "example": "npm run start -w react-native-motion-select-example",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"
