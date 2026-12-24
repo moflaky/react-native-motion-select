@@ -6,9 +6,9 @@ An accessible React Native select whose list animates open and closed, with zero
 
 ## Why it exists
 
-<!-- DRAFT: Matthew to rewrite in his own words -->
+I needed an animated dropdown for a client who wanted a specific look for their native app. I spent hours researching options and tried about five libraries. They all had the same issues: no animation support and limited customization. I even opened [a pull request](https://github.com/hoaphantn7604/react-native-element-dropdown/pull/319) on an open source dropdown library to try to solve it, and it got neglected.
 
-I ran into this while working as a software engineer on an Expo React Native app: I couldn't find a dropdown I could animate. In December 2024 I opened [a pull request](https://github.com/hoaphantn7604/react-native-element-dropdown/pull/319) to add open and close animation to react-native-element-dropdown. One reviewer approved it and others asked for it, but it was never merged. This package is my answer to that problem. If react-native-element-dropdown already does what you need, it is well worth a look.
+So I built this. It's a revenge npm package, so no one else has to deal with what I had to.
 
 ## Install
 
@@ -183,7 +183,7 @@ Multi-select, search, section headers, custom animation functions, web and a bot
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+Anyone is free to contribute, in any way. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
