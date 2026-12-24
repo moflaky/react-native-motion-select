@@ -175,7 +175,12 @@ The list lives in a React Native `Modal`, so it sits above everything without a 
 
 ## Supported versions
 
-So far it has run only on Expo SDK 58 (React Native 0.88): iOS on an iPhone, and Android 14 and 16 emulators. There is no web support yet.
+React Native 0.81 and React 19.1, or newer. It has been tried on:
+
+- Expo SDK 58 (React Native 0.88): an iPhone, and Android 14 and 16 emulators.
+- Expo SDK 54 (React Native 0.81): an Android 14 emulator.
+
+There is no web support yet.
 
 ## Not included yet
 
