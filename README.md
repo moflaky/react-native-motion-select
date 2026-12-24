@@ -167,6 +167,8 @@ Built in:
 - Reduced motion switches the animation to `fade`.
 - Rows grow with large text.
 
+The roles and states are covered by tests, but nobody has tried VoiceOver or TalkBack on a device yet. Reports are welcome.
+
 ## How it works
 
 The list lives in a React Native `Modal`, so it sits above everything without a provider. The trigger is measured, and a plain function decides whether the list goes above or below it. Only `transform` and `opacity` are animated, on the native driver. For `unfold`, a clipping window slides out from the trigger while its content slides the opposite way, so the list appears to stand still.
