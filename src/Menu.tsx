@@ -3,6 +3,7 @@ import {
   AccessibilityInfo,
   Animated,
   FlatList,
+  I18nManager,
   Modal,
   Platform,
   Pressable,
@@ -110,15 +111,22 @@ export function Menu<T extends string | number>({
     const selectedIndex = options.findIndex((option) => option.value === value);
     const focusIndex = Math.max(selectedIndex, 0);
     // Starting any further down would leave blank rows below the last option.
-    const lastStart = Math.floor((contentHeight - height) / rowHeight);
+    const lastStart = (contentHeight - height) / rowHeight;
+    const { borderRadius } = {
+      ...styles.menu,
+      ...StyleSheet.flatten(menuStyle),
+    };
+    // Right-to-left layouts swap left and right in styles, but not in measurements.
+    const swapped = I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL;
+    const side = swapped ? { right: left } : { left };
 
     return (
       <Animated.View
-        style={[styles.window, { left, top, width, height }, animated.window]}
+        style={[styles.window, side, { top, width, height }, animated.window]}
       >
         <Animated.View style={[styles.menu, menuStyle, animated.content]}>
           <FlatList
-            style={styles.list}
+            style={{ borderRadius }}
             data={options}
             keyExtractor={(option) => String(option.value)}
             getItemLayout={(_, index) => ({
@@ -202,7 +210,6 @@ const styles = StyleSheet.create({
     borderColor: '#ccc',
     borderRadius: 6,
   },
-  list: { borderRadius: 5 },
   row: { justifyContent: 'center', paddingHorizontal: 12 },
   selected: { backgroundColor: '#eee' },
   disabled: { opacity: 0.4 },

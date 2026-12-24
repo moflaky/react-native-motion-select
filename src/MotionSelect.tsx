@@ -177,8 +177,10 @@ const styles = StyleSheet.create({
   },
   disabled: { opacity: 0.4 },
   label: { flexShrink: 1, color: '#111', fontSize: 16 },
-  // Two borders of a square, turned to point down.
+  // Two borders of a square, turned to point down. Without a fixed direction,
+  // right-to-left layouts would mirror the borders and point it sideways.
   chevron: {
+    direction: 'ltr',
     width: 8,
     height: 8,
     borderRightWidth: 2,

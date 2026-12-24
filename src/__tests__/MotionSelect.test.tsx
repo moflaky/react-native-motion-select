@@ -3,8 +3,10 @@ import { useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Dimensions,
+  I18nManager,
   Keyboard,
   Platform,
+  StyleSheet,
   Text,
 } from 'react-native';
 
@@ -307,6 +309,34 @@ it('opens a long list at the selection, with the rows above it drawn', async () 
   expect(option('Number 197')).toBeOnTheScreen();
   expect(option('Number 200')).toBeSelected();
   expect(items().length).toBeLessThan(30);
+});
+
+// The styles of everything around an option, from the inside out.
+function stylesAround(name: string) {
+  const styles = [];
+  for (let node = option(name).parent; node; node = node.parent) {
+    styles.push(StyleSheet.flatten(node.props.style) ?? {});
+  }
+  return styles;
+}
+
+it('stays under its trigger in a right-to-left layout', async () => {
+  // React Native swaps left and right there, so this is 20 from the left.
+  jest.replaceProperty(I18nManager, 'isRTL', true);
+  await render(<Select />);
+  await open();
+
+  const list = stylesAround('Small').find((style) => style.top === 148);
+  expect(list).toMatchObject({ right: 20, width: 200 });
+  expect(list).not.toHaveProperty('left');
+});
+
+it('rounds the rows to match menuStyle', async () => {
+  await render(<Select menuStyle={{ borderRadius: 20 }} />);
+  await open();
+
+  const radii = stylesAround('Small').map((style) => style.borderRadius);
+  expect(radii.filter((radius) => radius !== undefined)).toEqual([20, 20]);
 });
 
 // The names of the animated style properties around an option.
