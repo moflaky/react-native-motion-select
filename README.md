@@ -2,7 +2,7 @@
 
 An accessible React Native select whose list animates open and closed, with zero runtime dependencies.
 
-<!-- TODO: screen recording of the three animations -->
+![Three selects opening and closing side by side: one unfolds, one slides and one fades](media/demo.gif)
 
 ## Why it exists
 
