@@ -154,6 +154,7 @@ This is right with Android's edge-to-edge mode on or off, because those insets a
 - Rows have a fixed height, so the list's size is known before it opens. That height grows with the phone's text size.
 - A shadow in `menuStyle` is clipped by `unfold`. It shows with `slide` and `fade`.
 - Avoid padding in `menuStyle`. Put it in `renderOption`.
+- If a web view or native field has the keyboard open, and closing it moves your layout, the list can open away from its trigger. Choosing still works.
 - In Expo Go on Android 14, the bottom system bar turns black while the list is open. Standalone builds don't do this.
 
 ## Accessibility
@@ -178,7 +179,7 @@ The list lives in a React Native `Modal`, so it sits above everything without a 
 React Native 0.81 and React 19.1, or newer. It has been tried on:
 
 - Expo SDK 58 (React Native 0.88): an iPhone, and Android 14 and 16 emulators.
-- Expo SDK 54 (React Native 0.81): an Android 14 emulator.
+- Expo SDK 54 (React Native 0.81): Android 14 and 16 emulators.
 
 There is no web support yet.
 

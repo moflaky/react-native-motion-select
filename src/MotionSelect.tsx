@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
   type EventSubscription,
@@ -57,7 +58,8 @@ export function MotionSelect<T extends string | number>({
 
   function open() {
     if (isOpen || keyboardWait.current) return;
-    if (Keyboard.isVisible()) {
+    // React Native can't dismiss a keyboard opened by a web view or native field.
+    if (Keyboard.isVisible() && TextInput.State.currentlyFocusedInput()) {
       // The trigger may move as the keyboard leaves, so wait before measuring.
       keyboardWait.current = Keyboard.addListener('keyboardDidHide', () => {
         stopWaiting();

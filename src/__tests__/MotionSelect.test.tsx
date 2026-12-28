@@ -8,6 +8,8 @@ import {
   Platform,
   StyleSheet,
   Text,
+  TextInput,
+  type HostInstance,
 } from 'react-native';
 
 import { MotionSelect, type MotionSelectProps } from '../index';
@@ -232,6 +234,9 @@ it('stays closed when closed before measuring completes', async () => {
 it('waits for the keyboard to hide before opening', async () => {
   let hideKeyboard = () => {};
   const remove = jest.fn();
+  jest
+    .spyOn(TextInput.State, 'currentlyFocusedInput')
+    .mockReturnValue({} as HostInstance);
   jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
   const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
   const listen = jest
@@ -260,6 +265,16 @@ it('waits for the keyboard to hide before opening', async () => {
   await act(() => hideKeyboard());
 
   expect(remove).toHaveBeenCalled();
+  expect(modal().props.visible).toBe(true);
+});
+
+it('opens at once when the keyboard belongs to a field outside React Native', async () => {
+  // Keyboard.dismiss does nothing there, so waiting would last forever.
+  jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+  await render(<Select />);
+
+  await fireEvent.press(trigger());
+
   expect(modal().props.visible).toBe(true);
 });
 
