@@ -2,7 +2,7 @@
 
 An accessible, animated select for iOS, Android and web. It has search, multi-select and dark mode, and zero runtime dependencies.
 
-![Three selects opening and closing side by side: one unfolds, one slides and one fades](media/demo.gif)
+![A tour of the select: its four animations, search, picking several options, and four color themes](media/demo.webp)
 
 ## Why it exists
 
@@ -16,7 +16,7 @@ So I built this. It's a revenge npm package, so no one else has to deal with wha
 npm install react-native-motion-select
 ```
 
-Works in Expo and bare apps. There is nothing native to link, and no provider to add.
+Works in Expo and bare apps. There is nothing native to link, and no provider, UI kit or Reanimated to add.
 
 ## Usage
 
