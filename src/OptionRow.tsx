@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -21,16 +22,24 @@ type OptionRowProps<T extends string | number> = Pick<
   option: Option<T>;
   isSelected: boolean;
   isMulti: boolean;
+  /** The keyboard of a browser is on this row. */
+  isActive: boolean;
+  id?: string;
   height: number;
   theme: Theme;
   onPress: () => void;
 };
+
+/** Only a browser has a mouse to hover with. */
+type RowState = { pressed: boolean; hovered?: boolean };
 
 export function OptionRow<T extends string | number>({
   ref,
   option,
   isSelected,
   isMulti,
+  isActive,
+  id,
   height,
   theme,
   onPress,
@@ -38,28 +47,46 @@ export function OptionRow<T extends string | number>({
 }: OptionRowProps<T>) {
   const disabled = option.disabled === true;
   const { label, description, icon } = option;
+  // Phones have no option role.
+  const role =
+    Platform.OS === 'web'
+      ? {
+          'role': 'option' as const,
+          'aria-selected': isSelected,
+          'tabIndex': -1 as const,
+        }
+      : isMulti
+        ? {
+            'accessibilityRole': 'checkbox' as const,
+            'aria-checked': isSelected,
+          }
+        : {
+            'accessibilityRole': 'menuitem' as const,
+            'aria-selected': isSelected,
+          };
 
   return (
     <Pressable
       ref={ref}
-      style={({ pressed }) => [
+      {...role}
+      id={id}
+      style={({ pressed, hovered }: RowState) => [
         styles.row,
         // Nested corners look even when the inner radius is the smaller one.
         {
           height: height - 2 * GAP,
           borderRadius: Math.max(theme.radius - 4, 0),
         },
-        (isSelected || pressed) && { backgroundColor: theme.highlight },
+        (isSelected || pressed || hovered) && {
+          backgroundColor: theme.highlight,
+        },
+        isActive && [styles.active, { outlineColor: theme.accent }],
         disabled && styles.disabled,
       ]}
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole={isMulti ? 'checkbox' : 'menuitem'}
       accessibilityLabel={description ? `${label}, ${description}` : label}
-      accessibilityState={{
-        [isMulti ? 'checked' : 'selected']: isSelected,
-        disabled,
-      }}
+      aria-disabled={disabled}
     >
       {renderOption ? (
         renderOption({ option, isSelected })
@@ -102,6 +129,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   content: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  active: { outlineWidth: 2, outlineStyle: 'solid', outlineOffset: -2 },
   disabled: { opacity: 0.4 },
   texts: { flex: 1, gap: 1 },
   label: { fontSize: 16, fontWeight: '500' },

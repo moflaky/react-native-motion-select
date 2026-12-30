@@ -8,7 +8,8 @@ export function matchesQuery(
   return simplify(`${label} ${description}`).includes(simplify(query.trim()));
 }
 
-function simplify(text: string) {
+/** Lower case, without accents. */
+export function simplify(text: string) {
   // NFD splits é into e and an accent, which is then dropped.
   return text
     .normalize('NFD')

@@ -101,6 +101,7 @@ export function Select<T extends string | number>({
         phase={phase}
         triggerRef={triggerRef}
         menuAnimation={menuAnimation}
+        label={accessibilityLabel}
         options={options}
         values={values}
         isMulti={isMulti}

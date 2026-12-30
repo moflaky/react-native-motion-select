@@ -37,6 +37,8 @@ This runs lint, type checking, tests and the build. It is exactly what CI runs.
 - `src/getMenuPosition.ts`: the plain functions behind that.
 - `src/useTheme.ts`: the built-in colors, and changes to them.
 - `src/marks.tsx`: the arrow, check mark and other small shapes, drawn without an icon library.
+- `src/useWebList.ts`: arrow keys, typing to jump, and roles for a browser. It does nothing on phones.
+- `src/useStillPage.web.ts` and `src/useKeyboardTop.web.ts`: what a browser does differently. Phones get the file without `.web`.
 - `src/moveFocus.ts`: moves focus for screen readers, and for the keyboard on the web.
 - `src/__tests__/`: the tests.
 

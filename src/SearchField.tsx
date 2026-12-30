@@ -1,9 +1,19 @@
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import type { RefObject } from 'react';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  TextInput,
+  View,
+  type HostInstance,
+} from 'react-native';
 
 import { Magnifier } from './marks';
 import type { Theme } from './types';
 
 type SearchFieldProps = {
+  /** Gets the text field. */
+  focusRef?: RefObject<HostInstance | null>;
+  webProps?: object;
   value: string;
   onChangeText: (text: string) => void;
   placeholder: string;
@@ -13,6 +23,8 @@ type SearchFieldProps = {
 };
 
 export function SearchField({
+  focusRef,
+  webProps,
   value,
   onChangeText,
   placeholder,
@@ -24,6 +36,10 @@ export function SearchField({
     <View style={[styles.field, { height, borderColor: theme.border }]}>
       <Magnifier color={theme.mutedText} />
       <TextInput
+        ref={(input) => {
+          if (focusRef) focusRef.current = input;
+        }}
+        {...webProps}
         style={[
           styles.input,
           { color: theme.text, fontFamily: theme.fontFamily },
@@ -59,5 +75,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   // Android adds its own padding, which would cut the text off.
-  input: { flex: 1, alignSelf: 'stretch', paddingVertical: 0, fontSize: 16 },
+  input: {
+    flex: 1,
+    alignSelf: 'stretch',
+    paddingVertical: 0,
+    fontSize: 16,
+    // The text cursor shows the focus, so the browser need not draw a box.
+    outlineWidth: 0,
+    outlineStyle: 'solid',
+  },
 });

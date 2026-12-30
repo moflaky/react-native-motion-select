@@ -10,6 +10,7 @@ import {
 
 import { moveFocus } from './moveFocus';
 import { OptionList, type OptionListProps } from './OptionList';
+import { useStillPage } from './useStillPage';
 import type { useMenuAnimation } from './useMenuAnimation';
 import type { Phase } from './useMenuPhase';
 
@@ -17,7 +18,7 @@ type Layout = Pick<OptionListProps<string>, 'trigger' | 'container'>;
 
 type MenuProps<T extends string | number> = Omit<
   OptionListProps<T>,
-  keyof Layout | 'currentHeight' | 'focusRef' | 'getStyles'
+  keyof Layout | 'currentHeight' | 'focusRef' | 'getStyles' | 'onClose'
 > & {
   phase: Phase;
   triggerRef: RefObject<HostInstance | null>;
@@ -46,12 +47,17 @@ export function Menu<T extends string | number>({
   if (phase === 'closed' && layout) setLayout(null);
 
   const visible = phase !== 'closed';
+  useStillPage(visible);
 
   useEffect(() => {
     if (phase === 'closing') {
       animate(0, onClosed);
     } else if (phase === 'open' && layout) {
-      animate(1, () => moveFocus(focusRef.current));
+      // A browser needs the focus at once, or it misses the first keys. Screen
+      // readers on phones only find a row once it stands still.
+      const focus = () => moveFocus(focusRef.current);
+      if (Platform.OS === 'web') focus();
+      animate(1, Platform.OS === 'web' ? () => {} : focus);
     }
   }, [phase, layout, animate, onClosed]);
 
@@ -92,6 +98,7 @@ export function Menu<T extends string | number>({
       onShow={measure}
       onRequestClose={onClose}
       onDismiss={onGone}
+      aria-label={listProps.label}
     >
       <View
         ref={rootRef}
@@ -105,6 +112,7 @@ export function Menu<T extends string | number>({
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessible={false}
+          tabIndex={-1}
           importantForAccessibility="no"
           testID="motion-select-backdrop"
         />
@@ -114,6 +122,7 @@ export function Menu<T extends string | number>({
             {...layout}
             currentHeight={currentHeight}
             focusRef={focusRef}
+            onClose={onClose}
             getStyles={getStyles}
           />
         )}

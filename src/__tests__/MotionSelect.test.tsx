@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
+  Appearance,
   Dimensions,
   I18nManager,
   Keyboard,
@@ -9,7 +10,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  useColorScheme,
   type HostInstance,
 } from 'react-native';
 
@@ -327,7 +327,7 @@ it('moves focus on the web, where sendAccessibilityEvent does not exist', async 
   await open();
   expect(native.focus).toHaveBeenCalledTimes(1);
 
-  await fireEvent.press(option('Small'));
+  await fireEvent.press(screen.getByRole('option', { name: 'Small' }));
   await finishClosing();
   expect(native.focus).toHaveBeenCalledTimes(2);
   expect(sendAccessibilityEvent).not.toHaveBeenCalled();
@@ -409,7 +409,8 @@ const labelColor = (label: string) =>
   StyleSheet.flatten(screen.getByText(label).props.style).color;
 
 it('follows the color scheme of the phone, unless given one', async () => {
-  const phone = jest.mocked(useColorScheme);
+  const phone = jest.spyOn(Appearance, 'getColorScheme');
+  phone.mockReturnValue('light');
   const { rerender } = await render(<Select value="m" />);
   const onLight = labelColor('Medium');
 
@@ -419,7 +420,6 @@ it('follows the color scheme of the phone, unless given one', async () => {
 
   await rerender(<Select value="m" colorScheme="light" />);
   expect(labelColor('Medium')).toBe(onLight);
-  phone.mockReturnValue('light');
 });
 
 it('changes only the theme values it is given', async () => {
@@ -705,6 +705,100 @@ describe('selecting several', () => {
       />
     );
     expect(screen.getByText('2 sizes')).toBeOnTheScreen();
+  });
+});
+
+describe('with the keyboard of a browser', () => {
+  const row = () => screen.getAllByRole('option')[0]!;
+  const press = async (...keys: string[]) => {
+    for (const key of keys) {
+      await fireEvent(row(), 'keyDown', {
+        nativeEvent: { key },
+        preventDefault: jest.fn(),
+      });
+    }
+  };
+  const chosenWith = async (props: Props, ...keys: string[]) => {
+    const onChange = jest.fn();
+    await render(<Select {...props} onChange={onChange} />);
+    await open();
+    await press(...keys, 'Enter');
+    await finishClosing();
+    return onChange.mock.calls.flat();
+  };
+  const fruits = ['Apple', 'Banana', 'Blueberry', 'Éclair', 'Sold out'].map(
+    (label) => ({ label, value: label, disabled: label === 'Sold out' })
+  );
+
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    Object.assign(globalThis, { matchMedia: () => ({ matches: true }) });
+  });
+
+  it.each([
+    ['the first row', ['ArrowDown'], ['Apple']],
+    ['a later row', ['ArrowDown', 'ArrowDown', 'ArrowDown'], ['Blueberry']],
+    ['the row before', ['End', 'ArrowUp'], ['Blueberry']],
+    ['the last row that can be chosen', ['End', 'ArrowDown'], ['Éclair']],
+    ['the first row again', ['End', 'Home'], ['Apple']],
+    ['a typed letter, whatever its accent', ['e'], ['Éclair']],
+    ['several typed letters', ['b', 'l'], ['Blueberry']],
+    ['the next row with a repeated letter', ['b', 'b'], ['Blueberry']],
+    ['nothing before any other key', [], []],
+  ])('chooses %s', async (_, keys, chosen) => {
+    expect(await chosenWith({ options: fruits }, ...keys)).toEqual(chosen);
+  });
+
+  it('starts from the selected row', async () => {
+    const props = { options: fruits, value: 'Banana' };
+    expect(await chosenWith(props, 'ArrowDown')).toEqual(['Blueberry']);
+  });
+
+  const search = async (text: string, key: string) => {
+    const field = screen.getByPlaceholderText('Search');
+    await fireEvent.changeText(field, text);
+    await fireEvent(field, 'keyPress', {
+      nativeEvent: { key },
+      preventDefault: jest.fn(),
+    });
+    await finishClosing();
+  };
+
+  it('chooses the first result of a search', async () => {
+    const onChange = jest.fn();
+    await render(<Select options={fruits} searchable onChange={onChange} />);
+    await open();
+    await search('blue', 'Enter');
+    expect(onChange).toHaveBeenCalledWith('Blueberry');
+  });
+
+  it('does not choose an old result while loading', async () => {
+    const onChange = jest.fn();
+    const props = { options: fruits, onSearch: jest.fn(), onChange };
+    await render(<Select {...props} loading />);
+    await open();
+    await search('blue', 'Enter');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('closes with Tab', async () => {
+    await render(<Select />);
+    await open();
+    await press('Tab');
+    await finishClosing();
+    expect(trigger()).toBeCollapsed();
+  });
+
+  it.each([' ', 'ArrowDown', 'ArrowUp'])('opens with "%s"', async (key) => {
+    await render(<Select />);
+    const target = trigger();
+    await fireEvent(target, 'keyDown', {
+      nativeEvent: { key },
+      target,
+      currentTarget: target,
+      preventDefault: jest.fn(),
+    });
+    expect(trigger()).toBeExpanded();
   });
 });
 

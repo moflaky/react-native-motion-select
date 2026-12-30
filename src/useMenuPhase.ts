@@ -7,6 +7,7 @@ import {
 } from 'react';
 import {
   Keyboard,
+  Platform,
   TextInput,
   useWindowDimensions,
   type Animated,
@@ -98,11 +99,14 @@ export function useMenuPhase<T extends string | number>({
 
   useEffect(() => () => keyboardWait.current?.remove(), []);
 
+  // In a phone browser, the keyboard for the search field changes the height too.
+  const size = Platform.OS === 'web' ? width : `${width}x${height}`;
+
   // A rotation or resize leaves the list in the wrong place, so drop it at once.
   useEffect(() => {
     progress.setValue(0);
     hide();
-  }, [width, height, progress, hide]);
+  }, [size, progress, hide]);
 
   return { phase, open, close, hide, finish };
 }

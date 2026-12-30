@@ -17,7 +17,7 @@ export function EmptyList({
       ) : (
         <Text
           style={[styles.text, { color: mutedText, fontFamily }]}
-          accessibilityLiveRegion="polite"
+          aria-live="polite"
         >
           {text}
         </Text>

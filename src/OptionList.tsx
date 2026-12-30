@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Animated, I18nManager, StyleSheet } from 'react-native';
+import { Animated, I18nManager, StyleSheet, View } from 'react-native';
 
 import { EmptyList } from './EmptyList';
 import type { Rect } from './getMenuPosition';
@@ -9,6 +9,7 @@ import type { CommonProps, Insets } from './types';
 import { useListPosition } from './useListPosition';
 import type { useMenuAnimation } from './useMenuAnimation';
 import { useSearch } from './useSearch';
+import { useWebList } from './useWebList';
 
 const BORDER = 1;
 
@@ -41,6 +42,9 @@ export type OptionListProps<T extends string | number> = Pick<
     container: Rect;
     /** How tall the modal is now. Android shrinks it to fit a keyboard. */
     currentHeight: number;
+    /** What screen readers call the select. */
+    label: string;
+    onClose: () => void;
     getStyles: ReturnType<typeof useMenuAnimation>['getStyles'];
     insets: Insets;
     /** Zero without a search field. */
@@ -52,7 +56,10 @@ export function OptionList<T extends string | number>({
   container,
   currentHeight,
   getStyles,
+  label,
   options,
+  values,
+  isMulti,
   rowHeight,
   maxHeight,
   gap,
@@ -65,9 +72,24 @@ export function OptionList<T extends string | number>({
   filter,
   onSearch,
   menuStyle,
-  ...rowsProps
+  focusRef,
+  renderOption,
+  onSelect,
+  onClose,
 }: OptionListProps<T>) {
   const { query, search, shown } = useSearch({ options, filter, onSearch });
+  const hasSearch = searchHeight > 0;
+  const web = useWebList({
+    options: shown,
+    values,
+    isMulti,
+    label,
+    hasSearch,
+    query,
+    loading,
+    onSelect,
+    onClose,
+  });
   // The number of options may still change, so start at full height and stay there.
   const [isFullHeight] = useState(loading || onSearch !== undefined);
 
@@ -103,15 +125,17 @@ export function OptionList<T extends string | number>({
         styles.place,
         side,
         { top, width, height },
-        searchHeight > 0 && { transform: [{ translateY }] },
+        hasSearch && { transform: [{ translateY }] },
       ]}
     >
       <Animated.View style={[styles.window, animated.window]}>
         <Animated.View
           style={[styles.menu, colors, menuStyle, animated.content]}
         >
-          {searchHeight > 0 && (
+          {hasSearch && (
             <SearchField
+              focusRef={web.focuses === 'search' ? focusRef : undefined}
+              webProps={web.searchProps}
               value={query}
               onChangeText={search}
               placeholder={searchPlaceholder}
@@ -120,23 +144,35 @@ export function OptionList<T extends string | number>({
               theme={theme}
             />
           )}
-          {shown.length > 0 ? (
-            <OptionRows
-              {...rowsProps}
-              // New rows for each search, which start at the top.
-              key={query}
-              startsAtTop={query !== ''}
-              options={shown}
-              rowHeight={rowHeight}
-              // A thicker border from menuStyle is not counted, as it would let a
-              // list that fits scroll by a hair.
-              visibleHeight={height - frame}
-              borderRadius={borderRadius}
-              theme={theme}
-            />
-          ) : (
-            <EmptyList loading={loading} text={emptyText} theme={theme} />
-          )}
+          <View
+            ref={web.focuses === 'list' ? focusRef : undefined}
+            {...web.listProps}
+            style={styles.list}
+          >
+            {shown.length > 0 ? (
+              <OptionRows
+                // New rows for each search, which start at the top.
+                key={query}
+                startsAtTop={query !== ''}
+                options={shown}
+                values={values}
+                isMulti={isMulti}
+                activeIndex={web.activeIndex}
+                rowId={web.rowId}
+                focusRef={focusRef}
+                renderOption={renderOption}
+                onSelect={onSelect}
+                rowHeight={rowHeight}
+                // A thicker border from menuStyle is not counted, as it would let a
+                // list that fits scroll by a hair.
+                visibleHeight={height - frame}
+                borderRadius={borderRadius}
+                theme={theme}
+              />
+            ) : (
+              <EmptyList loading={loading} text={emptyText} theme={theme} />
+            )}
+          </View>
         </Animated.View>
       </Animated.View>
     </Animated.View>
@@ -147,6 +183,8 @@ const styles = StyleSheet.create({
   // box-none: the window covers the trigger while unfolding, but is empty there.
   place: { position: 'absolute', pointerEvents: 'box-none' },
   window: { flex: 1, pointerEvents: 'box-none' },
+  // Rows show the focus themselves.
+  list: { flex: 1, outlineWidth: 0, outlineStyle: 'solid' },
   // No overflow: 'hidden' here, as that would hide the shadow.
   menu: {
     flex: 1,
