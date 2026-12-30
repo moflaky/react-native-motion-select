@@ -10,6 +10,8 @@ import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
 import type { MenuAnimation } from './types';
 
 const SLIDE_DISTANCE = 8;
+// How far the list's shadow reaches.
+const SHADOW_ROOM = 48;
 const POP_SCALE = 0.94;
 const EASE_OUT = Easing.out(Easing.ease);
 const BOUNCE = Easing.out(Easing.back(1.7));
@@ -82,9 +84,16 @@ export function useMenuAnimation({
       case 'unfold': {
         // The clipping window slides out from the trigger while its content
         // moves the opposite way, so the list itself appears to stand still.
-        const hidden = opensUpward ? height : -height;
+        const distance = height + 2 * SHADOW_ROOM;
+        const hidden = opensUpward ? distance : -distance;
         return {
-          window: { overflow: 'hidden' as const, transform: [move(hidden, 0)] },
+          window: {
+            overflow: 'hidden' as const,
+            // Larger than the list, to leave its shadow whole.
+            margin: -SHADOW_ROOM,
+            padding: SHADOW_ROOM,
+            transform: [move(hidden, 0)],
+          },
           content: { transform: [move(-hidden, 0)] },
         };
       }
