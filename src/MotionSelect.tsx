@@ -6,6 +6,7 @@ import { Trigger } from './Trigger';
 import type { MotionSelectProps } from './types';
 import { useMenuAnimation } from './useMenuAnimation';
 import { useMenuPhase } from './useMenuPhase';
+import { useTheme } from './useTheme';
 
 const NO_INSETS = { top: 0, bottom: 0 };
 
@@ -21,7 +22,10 @@ export function MotionSelect<T extends string | number>({
   easing,
   optionHeight = 48,
   maxHeight = 320,
+  gap = 6,
   insets = NO_INSETS,
+  colorScheme,
+  theme: themeChanges,
   renderTrigger,
   renderOption,
   style,
@@ -29,6 +33,7 @@ export function MotionSelect<T extends string | number>({
   testID,
 }: MotionSelectProps<T>) {
   const triggerRef = useRef<HostInstance>(null);
+  const theme = useTheme({ colorScheme, theme: themeChanges });
   const { fontScale } = useWindowDimensions();
   const menuAnimation = useMenuAnimation({ animation, duration, easing });
   const { progress } = menuAnimation;
@@ -48,6 +53,7 @@ export function MotionSelect<T extends string | number>({
         placeholder={placeholder}
         disabled={disabled}
         isOpen={phase !== 'closed'}
+        theme={theme}
         progress={progress}
         onPress={open}
         accessibilityLabel={accessibilityLabel}
@@ -64,7 +70,9 @@ export function MotionSelect<T extends string | number>({
         // Rows grow with large text, but never shrink below the given height.
         rowHeight={optionHeight * Math.max(fontScale, 1)}
         maxHeight={maxHeight}
+        gap={gap}
         insets={insets}
+        theme={theme}
         menuStyle={menuStyle}
         renderOption={renderOption}
         onClose={() => close()}

@@ -1,0 +1,32 @@
+import { Platform, StyleSheet, View, type ColorValue } from 'react-native';
+
+type MarkProps = { color: ColorValue };
+
+/** An arrow pointing down. */
+export function Chevron({ color }: MarkProps) {
+  return <View style={[styles.mark, styles.chevron, { borderColor: color }]} />;
+}
+
+export function Check({ color }: MarkProps) {
+  return <View style={[styles.mark, styles.check, { borderColor: color }]} />;
+}
+
+// Right-to-left layouts would swap left and right, and point the shapes sideways.
+// The web never swaps them, and warns about this style.
+const UNMIRRORED = Platform.select({
+  web: {},
+  default: { direction: 'ltr' as const },
+});
+
+const styles = StyleSheet.create({
+  // Two borders of a box, turned to make a shape.
+  mark: {
+    ...UNMIRRORED,
+    borderRightWidth: 2,
+    borderBottomWidth: 2,
+    transform: [{ rotate: '45deg' }],
+  },
+  chevron: { width: 8, height: 8 },
+  // Turning it leaves the shape low, so the margin lifts it back.
+  check: { width: 7, height: 13, marginHorizontal: 4, marginBottom: 4 },
+});

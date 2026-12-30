@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useColorScheme,
   type HostInstance,
 } from 'react-native';
 
@@ -358,7 +359,7 @@ it('stays under its trigger in a right-to-left layout', async () => {
   await render(<Select />);
   await open();
 
-  const list = stylesAround('Small').find((style) => style.top === 148);
+  const list = stylesAround('Small').find((style) => style.top === 154);
   expect(list).toMatchObject({ right: 20, width: 200 });
   expect(list).not.toHaveProperty('left');
 });
@@ -384,10 +385,10 @@ function animatedProperties() {
   return [...names];
 }
 
-it('unfolds by default, and only fades with reduced motion', async () => {
+it('pops by default, and only fades with reduced motion', async () => {
   await render(<Select />);
   await open();
-  expect(animatedProperties()).toEqual(['transform']);
+  expect(animatedProperties().sort()).toEqual(['opacity', 'transform']);
 
   jest
     .mocked(AccessibilityInfo.isReduceMotionEnabled)
@@ -396,6 +397,34 @@ it('unfolds by default, and only fades with reduced motion', async () => {
   await render(<Select />);
   await open();
   expect(animatedProperties()).toEqual(['opacity']);
+});
+
+const labelColor = (label: string) =>
+  StyleSheet.flatten(screen.getByText(label).props.style).color;
+
+it('follows the color scheme of the phone, unless given one', async () => {
+  const phone = jest.mocked(useColorScheme);
+  const { rerender } = await render(<Select value="m" />);
+  const onLight = labelColor('Medium');
+
+  phone.mockReturnValue('dark');
+  await rerender(<Select value="m" />);
+  expect(labelColor('Medium')).not.toBe(onLight);
+
+  await rerender(<Select value="m" colorScheme="light" />);
+  expect(labelColor('Medium')).toBe(onLight);
+  phone.mockReturnValue('light');
+});
+
+it('changes only the theme values it is given', async () => {
+  const { rerender } = await render(<Select value="m" />);
+  const before = StyleSheet.flatten(screen.getByText('Medium').props.style);
+
+  await rerender(<Select value="m" theme={{ text: 'navy' }} />);
+  expect(screen.getByText('Medium')).toHaveStyle({
+    ...before,
+    color: 'navy',
+  });
 });
 
 it('renders a custom trigger and custom options', async () => {

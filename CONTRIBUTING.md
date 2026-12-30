@@ -32,6 +32,8 @@ This runs lint, type checking, tests and the build. It is exactly what CI runs.
 - `src/useMenuPhase.ts`: opening, closing and waiting for the keyboard.
 - `src/useMenuAnimation.ts`: the animations and the reduced motion setting.
 - `src/getMenuPosition.ts`: a plain function that places the list above or below the trigger.
+- `src/useTheme.ts`: the built-in colors, and changes to them.
+- `src/marks.tsx`: the arrow and the check mark, drawn without an icon library.
 - `src/moveFocus.ts`: moves focus for screen readers, and for the keyboard on the web.
 - `src/__tests__/`: the tests.
 

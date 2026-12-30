@@ -5,4 +5,5 @@ export type {
   Option,
   RenderOptionProps,
   RenderTriggerProps,
+  Theme,
 } from './types';

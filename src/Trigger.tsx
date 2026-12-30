@@ -4,11 +4,11 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  View,
   type HostInstance,
 } from 'react-native';
 
-import type { MotionSelectProps, Option } from './types';
+import { Chevron } from './marks';
+import type { MotionSelectProps, Option, Theme } from './types';
 
 type TriggerProps<T extends string | number> = Pick<
   MotionSelectProps<T>,
@@ -19,6 +19,7 @@ type TriggerProps<T extends string | number> = Pick<
   placeholder: string;
   disabled: boolean;
   isOpen: boolean;
+  theme: Theme;
   progress: Animated.Value;
   onPress: () => void;
 };
@@ -29,6 +30,7 @@ export function Trigger<T extends string | number>({
   placeholder,
   disabled,
   isOpen,
+  theme,
   progress,
   onPress,
   accessibilityLabel,
@@ -46,7 +48,14 @@ export function Trigger<T extends string | number>({
     <Pressable
       ref={ref}
       style={[
-        !renderTrigger && styles.trigger,
+        !renderTrigger && [
+          styles.trigger,
+          {
+            backgroundColor: theme.background,
+            borderColor: theme.border,
+            borderRadius: theme.radius,
+          },
+        ],
         !renderTrigger && disabled && styles.disabled,
         style,
       ]}
@@ -62,11 +71,20 @@ export function Trigger<T extends string | number>({
         renderTrigger({ selected, isOpen, disabled, progress })
       ) : (
         <>
-          <Text numberOfLines={1} style={styles.label}>
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.label,
+              {
+                color: selected ? theme.text : theme.mutedText,
+                fontFamily: theme.fontFamily,
+              },
+            ]}
+          >
             {text}
           </Text>
           <Animated.View style={{ transform: [{ rotate }] }}>
-            <View style={styles.chevron} />
+            <Chevron color={theme.mutedText} />
           </Animated.View>
         </>
       )}
@@ -81,23 +99,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
     minHeight: 48,
-    paddingHorizontal: 12,
-    backgroundColor: 'white',
+    paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 6,
+    borderCurve: 'continuous',
   },
   disabled: { opacity: 0.4 },
-  label: { flexShrink: 1, color: '#111', fontSize: 16 },
-  // Two borders of a square, turned to point down. Without a fixed direction,
-  // right-to-left layouts would mirror the borders and point it sideways.
-  chevron: {
-    direction: 'ltr',
-    width: 8,
-    height: 8,
-    borderRightWidth: 2,
-    borderBottomWidth: 2,
-    borderColor: '#555',
-    transform: [{ rotate: '45deg' }],
-  },
+  label: { flexShrink: 1, fontSize: 16 },
 });

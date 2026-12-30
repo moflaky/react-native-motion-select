@@ -10,7 +10,9 @@ import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
 import type { MenuAnimation } from './types';
 
 const SLIDE_DISTANCE = 8;
+const POP_SCALE = 0.94;
 const EASE_OUT = Easing.out(Easing.ease);
+const BOUNCE = Easing.out(Easing.back(1.7));
 
 type Settings = {
   animation?: MenuAnimation;
@@ -19,26 +21,30 @@ type Settings = {
 };
 
 export function useMenuAnimation({
-  animation = 'unfold',
+  animation = 'pop',
   duration = 200,
-  easing = EASE_OUT,
+  easing,
 }: Settings) {
   const [progress] = useState(() => new Animated.Value(0));
   const reduceMotion = useReduceMotion();
+  const kind = reduceMotion ? 'fade' : animation;
 
   // Kept in a ref so that `animate` never changes: a parent passing a new
   // easing function on each render must not restart a running animation.
-  const timing = useRef({ duration, easing });
+  const timing = useRef({ duration, easing, kind });
   useLayoutEffect(() => {
-    timing.current = { duration, easing };
+    timing.current = { duration, easing, kind };
   });
 
   // Starting an animation stops the previous one and carries on from its value.
   const animate = useCallback(
     (toValue: 0 | 1, onFinished: () => void) => {
+      const now = timing.current;
+      const bounces = now.kind === 'pop' && toValue === 1;
       Animated.timing(progress, {
-        ...timing.current,
         toValue,
+        duration: now.duration,
+        easing: now.easing ?? (bounces ? BOUNCE : EASE_OUT),
         // The web has no native driver, and warns when asked for one.
         useNativeDriver: Platform.OS !== 'web',
       }).start(({ finished }) => {
@@ -57,7 +63,22 @@ export function useMenuAnimation({
       }),
     });
 
-    switch (reduceMotion ? 'fade' : animation) {
+    switch (kind) {
+      case 'pop': {
+        const scale = progress.interpolate({
+          inputRange: [0, 1],
+          outputRange: [POP_SCALE, 1],
+        });
+        return {
+          window: {
+            opacity: progress,
+            transform: [{ scale }],
+            // Grows out of the edge nearest the trigger.
+            transformOrigin: opensUpward ? 'bottom' : 'top',
+          },
+          content: {},
+        };
+      }
       case 'unfold': {
         // The clipping window slides out from the trigger while its content
         // moves the opposite way, so the list itself appears to stand still.

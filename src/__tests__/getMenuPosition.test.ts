@@ -5,6 +5,7 @@ const defaults = {
   container: { width: 400, height: 800 },
   contentHeight: 200,
   maxHeight: 300,
+  gap: 0,
   insets: { top: 50, bottom: 30 },
 };
 
@@ -28,6 +29,21 @@ describe('getMenuPosition', () => {
       width: 200,
       height: 200,
       opensUpward: false,
+    });
+  });
+
+  it('leaves the gap on either side of the trigger', () => {
+    expect(place({ gap: 6 })).toMatchObject({ top: 246, height: 200 });
+    expect(place({ gap: 6, trigger: triggerAt({ y: 600 }) })).toMatchObject({
+      top: 394,
+      height: 200,
+    });
+  });
+
+  it('counts the gap as room it cannot use', () => {
+    // Fits exactly without a gap, as tested below.
+    expect(place({ gap: 6, trigger: triggerAt({ y: 530 }) })).toMatchObject({
+      opensUpward: true,
     });
   });
 

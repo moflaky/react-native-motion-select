@@ -3,13 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import { Select } from '../Select';
 import { space } from '../theme';
 
-// Short enough for a third of a narrow phone.
+// Short enough for half of a narrow phone.
 const cities = ['Oslo', 'Rome', 'Lima', 'Cairo'].map((city) => ({
   label: city,
   value: city,
 }));
 
 const animations = [
+  { label: 'Pop', animation: 'pop' },
   { label: 'Unfold', animation: 'unfold' },
   { label: 'Slide', animation: 'slide' },
   { label: 'Fade', animation: 'fade' },
@@ -18,16 +19,17 @@ const animations = [
 export function Animations() {
   return (
     <View style={styles.spread}>
-      <Row />
-      <Row />
+      <Row kinds={animations.slice(0, 2)} />
+      <Row kinds={animations.slice(2)} />
+      <Row kinds={animations.slice(0, 2)} />
     </View>
   );
 }
 
-function Row() {
+function Row({ kinds }: { kinds: (typeof animations)[number][] }) {
   return (
     <View style={styles.row}>
-      {animations.map(({ label, animation }) => (
+      {kinds.map(({ label, animation }) => (
         <View key={animation} style={styles.column}>
           <Select label={label} animation={animation} options={cities} />
         </View>

@@ -12,17 +12,23 @@ type Props = Omit<
   'value' | 'onChange' | 'accessibilityLabel' | 'insets'
 > & {
   label: string;
+  /** For a label on a dark background. */
+  labelColor?: string;
   initialValue?: string;
 };
 
-export function Select({ label, initialValue, ...props }: Props) {
+export function Select({ label, labelColor, initialValue, ...props }: Props) {
   const [value, setValue] = useState(initialValue ?? null);
   const { top, bottom } = useScreenPadding();
 
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, labelColor && { color: labelColor }]}>
+        {label}
+      </Text>
       <MotionSelect
+        // The example is a light app, so it opts out of the phone's dark mode.
+        colorScheme="light"
         {...props}
         value={value}
         onChange={setValue}

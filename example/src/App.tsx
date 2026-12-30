@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import {
   BackHandler,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +15,7 @@ import { Animations } from './screens/Animations';
 import { CustomRendering } from './screens/CustomRendering';
 import { InsideModal } from './screens/InsideModal';
 import { Keyboard } from './screens/Keyboard';
+import { Look } from './screens/Look';
 import { LongList } from './screens/LongList';
 import { OpensModal } from './screens/OpensModal';
 import { Positions } from './screens/Positions';
@@ -28,6 +30,11 @@ type Scenario = {
 };
 
 const scenarios: Scenario[] = [
+  {
+    title: 'Look',
+    check: 'The first one follows the phone: switch dark mode on and off.',
+    Content: Look,
+  },
   {
     title: 'Positions',
     check: 'Each list lines up; the bottom one opens upward.',
@@ -77,7 +84,7 @@ export default function App() {
   const [scenario, setScenario] = useState<Scenario | null>(null);
 
   useEffect(() => {
-    if (!scenario) return;
+    if (!scenario || Platform.OS === 'web') return;
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {

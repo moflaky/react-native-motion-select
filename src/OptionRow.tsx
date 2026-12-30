@@ -1,7 +1,14 @@
 import type { RefObject } from 'react';
-import { Pressable, StyleSheet, Text, type HostInstance } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type HostInstance,
+} from 'react-native';
 
-import type { MotionSelectProps, Option } from './types';
+import { Check } from './marks';
+import type { MotionSelectProps, Option, Theme } from './types';
 
 type OptionRowProps<T extends string | number> = Pick<
   MotionSelectProps<T>,
@@ -11,6 +18,7 @@ type OptionRowProps<T extends string | number> = Pick<
   option: Option<T>;
   isSelected: boolean;
   height: number;
+  theme: Theme;
   onPress: () => void;
 };
 
@@ -19,6 +27,7 @@ export function OptionRow<T extends string | number>({
   option,
   isSelected,
   height,
+  theme,
   onPress,
   renderOption,
 }: OptionRowProps<T>) {
@@ -27,10 +36,11 @@ export function OptionRow<T extends string | number>({
   return (
     <Pressable
       ref={ref}
-      style={[
+      style={({ pressed }) => [
         styles.row,
-        { height },
-        isSelected && styles.selected,
+        // Nested corners look even when the inner radius is the smaller one.
+        { height, borderRadius: Math.max(theme.radius - 4, 0) },
+        (isSelected || pressed) && { backgroundColor: theme.highlight },
         disabled && styles.disabled,
       ]}
       onPress={onPress}
@@ -42,17 +52,26 @@ export function OptionRow<T extends string | number>({
       {renderOption ? (
         renderOption({ option, isSelected })
       ) : (
-        <Text numberOfLines={1} style={styles.label}>
-          {option.label}
-        </Text>
+        <View style={styles.content}>
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.label,
+              { color: theme.text, fontFamily: theme.fontFamily },
+            ]}
+          >
+            {option.label}
+          </Text>
+          {isSelected && <Check color={theme.accent} />}
+        </View>
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { justifyContent: 'center', paddingHorizontal: 12 },
-  selected: { backgroundColor: '#eee' },
+  row: { justifyContent: 'center', paddingHorizontal: 10 },
+  content: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   disabled: { opacity: 0.4 },
-  label: { color: '#111', fontSize: 16 },
+  label: { flex: 1, fontSize: 16, fontWeight: '500' },
 });

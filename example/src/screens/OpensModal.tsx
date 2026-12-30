@@ -20,6 +20,7 @@ export function OpensModal() {
           setVisible(true);
         }}
         accessibilityLabel="Size"
+        colorScheme="light"
         insets={{ top, bottom }}
       />
       <Modal

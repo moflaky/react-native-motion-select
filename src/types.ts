@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Animated, StyleProp, ViewStyle } from 'react-native';
+import type { Animated, ColorValue, StyleProp, ViewStyle } from 'react-native';
 
 /** The safe area at the top and bottom of the screen that the list must avoid. */
 export type Insets = { top: number; bottom: number };
@@ -10,13 +10,33 @@ export type Option<T extends string | number> = {
   disabled?: boolean;
 };
 
-export type MenuAnimation = 'unfold' | 'slide' | 'fade';
+export type MenuAnimation = 'pop' | 'unfold' | 'slide' | 'fade';
+
+export type Theme = {
+  /** The check mark. Follows `text` unless set. */
+  accent: ColorValue;
+  /** Behind the trigger and the list. */
+  background: ColorValue;
+  text: ColorValue;
+  /** The placeholder and the arrow. */
+  mutedText: ColorValue;
+  border: ColorValue;
+  /** Behind the selected row, and a row being pressed. */
+  highlight: ColorValue;
+  /** Corners of the trigger. The list and its rows follow it. */
+  radius: number;
+  /** The system font unless set. */
+  fontFamily?: string;
+};
 
 export type RenderTriggerProps<T extends string | number> = {
   selected: Option<T> | null;
   isOpen: boolean;
   disabled: boolean;
-  /** 0 when closed, 1 when open. Native driven: use it for transform and opacity only. */
+  /**
+   * 0 when closed, 1 when open. 'pop' goes slightly past 1 on the way.
+   * Native driven: use it for transform and opacity only.
+   */
   progress: Animated.Value;
 };
 
@@ -38,18 +58,24 @@ export type MotionSelectProps<T extends string | number> = {
   placeholder?: string;
   /** Stops the list from opening. Defaults to false. */
   disabled?: boolean;
-  /** How the list appears. Always 'fade' when reduced motion is on. Defaults to 'unfold'. */
+  /** How the list appears. Always 'fade' when reduced motion is on. Defaults to 'pop'. */
   animation?: MenuAnimation;
   /** Length of the animation in milliseconds. 0 is instant. Defaults to 200. */
   duration?: number;
-  /** Timing curve of the animation. Defaults to ease out. */
+  /** Timing curve of the animation. Defaults to ease out, with a slight bounce for 'pop'. */
   easing?: (value: number) => number;
   /** Row height, scaled up with the phone's font size. Defaults to 48. */
   optionHeight?: number;
   /** The tallest the list can be before it scrolls. Defaults to 320. */
   maxHeight?: number;
+  /** Space between the trigger and the list. Defaults to 6. */
+  gap?: number;
   /** Screen edges the list must stay clear of. Defaults to none. */
   insets?: Insets;
+  /** Which built-in colors to use. Defaults to 'auto', which follows the phone. */
+  colorScheme?: 'auto' | 'light' | 'dark';
+  /** Changes any of the built-in colors, the corner radius or the font. */
+  theme?: Partial<Theme>;
   /** Replaces the built-in trigger contents and styling. `style` still applies. */
   renderTrigger?: (props: RenderTriggerProps<T>) => ReactNode;
   /** Replaces a row's contents. Pressing and accessibility stay built in. */

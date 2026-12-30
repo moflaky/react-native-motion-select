@@ -15,6 +15,8 @@ type Options = {
   container: { width: number; height: number };
   contentHeight: number;
   maxHeight: number;
+  /** Space between the trigger and the list. */
+  gap: number;
   insets: Insets;
 };
 
@@ -26,13 +28,18 @@ export function getMenuPosition({
   container,
   contentHeight,
   maxHeight,
+  gap,
   insets,
 }: Options): MenuPosition {
   const usableTop = insets.top;
   const usableBottom = container.height - insets.bottom;
   // Clamping keeps the list on screen when the trigger has scrolled away.
-  const aboveEdge = clamp(trigger.y, usableTop, usableBottom);
-  const belowEdge = clamp(trigger.y + trigger.height, usableTop, usableBottom);
+  const aboveEdge = clamp(trigger.y - gap, usableTop, usableBottom);
+  const belowEdge = clamp(
+    trigger.y + trigger.height + gap,
+    usableTop,
+    usableBottom
+  );
   const roomAbove = aboveEdge - usableTop;
   const roomBelow = usableBottom - belowEdge;
 
