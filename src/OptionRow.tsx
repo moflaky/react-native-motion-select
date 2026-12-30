@@ -32,6 +32,7 @@ export function OptionRow<T extends string | number>({
   renderOption,
 }: OptionRowProps<T>) {
   const disabled = option.disabled === true;
+  const { label, description, icon } = option;
 
   return (
     <Pressable
@@ -46,22 +47,36 @@ export function OptionRow<T extends string | number>({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="menuitem"
-      accessibilityLabel={option.label}
+      accessibilityLabel={description ? `${label}, ${description}` : label}
       accessibilityState={{ selected: isSelected, disabled }}
     >
       {renderOption ? (
         renderOption({ option, isSelected })
       ) : (
         <View style={styles.content}>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.label,
-              { color: theme.text, fontFamily: theme.fontFamily },
-            ]}
-          >
-            {option.label}
-          </Text>
+          {icon}
+          <View style={styles.texts}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.label,
+                { color: theme.text, fontFamily: theme.fontFamily },
+              ]}
+            >
+              {label}
+            </Text>
+            {description && (
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.description,
+                  { color: theme.mutedText, fontFamily: theme.fontFamily },
+                ]}
+              >
+                {description}
+              </Text>
+            )}
+          </View>
           {isSelected && <Check color={theme.accent} />}
         </View>
       )}
@@ -73,5 +88,7 @@ const styles = StyleSheet.create({
   row: { justifyContent: 'center', paddingHorizontal: 10 },
   content: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   disabled: { opacity: 0.4 },
-  label: { flex: 1, fontSize: 16, fontWeight: '500' },
+  texts: { flex: 1, gap: 1 },
+  label: { fontSize: 16, fontWeight: '500' },
+  description: { fontSize: 13 },
 });

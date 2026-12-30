@@ -23,6 +23,7 @@ type Settings<T> = {
   progress: Animated.Value;
   /** The list is gone, after this option was chosen. */
   onChosen: (value: T) => void;
+  onOpenChange?: (isOpen: boolean) => void;
 };
 
 /** Opens and closes the list, one step at a time. */
@@ -30,12 +31,15 @@ export function useMenuPhase<T extends string | number>({
   triggerRef,
   progress,
   onChosen,
+  onOpenChange,
 }: Settings<T>) {
   const [phase, setPhase] = useState<Phase>('closed');
   const { width, height } = useWindowDimensions();
   // Set by whatever closes the list first, and cleared once the modal is gone.
   // A ref, because two presses in one tick would both see the same state.
   const closing = useRef<{ value?: T } | null>(null);
+  // Whether onOpenChange has been told about an opening, but not its closing.
+  const toldOpen = useRef(false);
   const keyboardWait = useRef<EventSubscription | null>(null);
 
   function stopWaiting() {
@@ -62,10 +66,13 @@ export function useMenuPhase<T extends string | number>({
     // In case iOS has not reported the previous dismissal yet.
     finish();
     setPhase('open');
+    toldOpen.current = true;
+    onOpenChange?.(true);
   }
 
   function close(choice: { value?: T } = {}) {
-    if (closing.current) return;
+    stopWaiting();
+    if (phase === 'closed' || closing.current) return;
     closing.current = choice;
     setPhase('closing');
   }
@@ -73,11 +80,18 @@ export function useMenuPhase<T extends string | number>({
   // Runs after the modal is gone, so that onChosen may open another one.
   function finish() {
     const choice = closing.current;
-    if (!choice) return;
     closing.current = null;
-    // Before onChosen, so as not to take focus from a modal that it opens.
-    moveFocus(triggerRef.current);
-    if (choice.value !== undefined) onChosen(choice.value);
+    if (choice) {
+      // Before onChosen, so as not to take focus from a modal that it opens.
+      moveFocus(triggerRef.current);
+      if (choice.value !== undefined) onChosen(choice.value);
+    }
+    // A rotation closes the list without a choice.
+    if (toldOpen.current) {
+      toldOpen.current = false;
+      // After onChosen, so that a form validates the new value.
+      onOpenChange?.(false);
+    }
   }
 
   const hide = useCallback(() => setPhase('closed'), []);

@@ -19,6 +19,7 @@ import { Look } from './screens/Look';
 import { LongList } from './screens/LongList';
 import { OpensModal } from './screens/OpensModal';
 import { Positions } from './screens/Positions';
+import { RowsAndControl } from './screens/RowsAndControl';
 import { Scrolling } from './screens/Scrolling';
 import { colors, space, useScreenPadding } from './theme';
 
@@ -34,6 +35,11 @@ const scenarios: Scenario[] = [
     title: 'Look',
     check: 'The first one follows the phone: switch dark mode on and off.',
     Content: Look,
+  },
+  {
+    title: 'Rows and control',
+    check: 'Two-line rows, a clear button, and opening from code.',
+    Content: RowsAndControl,
   },
   {
     title: 'Positions',

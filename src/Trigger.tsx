@@ -7,16 +7,17 @@ import {
   type HostInstance,
 } from 'react-native';
 
-import { Chevron } from './marks';
+import { Chevron, Cross } from './marks';
 import type { MotionSelectProps, Option, Theme } from './types';
 
 type TriggerProps<T extends string | number> = Pick<
   MotionSelectProps<T>,
-  'accessibilityLabel' | 'renderTrigger' | 'style' | 'testID'
+  'accessibilityLabel' | 'onClear' | 'renderTrigger' | 'style' | 'testID'
 > & {
   ref: RefObject<HostInstance | null>;
   selected: Option<T> | null;
   placeholder: string;
+  clearLabel: string;
   disabled: boolean;
   isOpen: boolean;
   theme: Theme;
@@ -33,12 +34,15 @@ export function Trigger<T extends string | number>({
   theme,
   progress,
   onPress,
+  onClear,
+  clearLabel,
   accessibilityLabel,
   renderTrigger,
   style,
   testID,
 }: TriggerProps<T>) {
   const text = selected?.label ?? placeholder;
+  const canClear = onClear && selected && !disabled;
   const rotate = progress.interpolate({
     inputRange: [0, 1],
     outputRange: ['0deg', '180deg'],
@@ -65,6 +69,14 @@ export function Trigger<T extends string | number>({
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ text }}
       accessibilityState={{ expanded: isOpen, disabled }}
+      // Screen readers see the trigger as one element, so they can't reach the
+      // button inside it.
+      accessibilityActions={
+        canClear ? [{ name: 'clear', label: clearLabel }] : undefined
+      }
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (canClear && nativeEvent.actionName === 'clear') onClear();
+      }}
       testID={testID}
     >
       {renderTrigger ? (
@@ -83,6 +95,16 @@ export function Trigger<T extends string | number>({
           >
             {text}
           </Text>
+          {canClear && (
+            <Pressable
+              style={styles.clear}
+              onPress={onClear}
+              accessibilityRole="button"
+              accessibilityLabel={clearLabel}
+            >
+              <Cross color={theme.mutedText} />
+            </Pressable>
+          )}
           <Animated.View style={{ transform: [{ rotate }] }}>
             <Chevron color={theme.mutedText} />
           </Animated.View>
@@ -104,5 +126,13 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   disabled: { opacity: 0.4 },
-  label: { flexShrink: 1, fontSize: 16 },
+  label: { flex: 1, fontSize: 16 },
+  // As tall as the trigger, to be easy to hit.
+  clear: {
+    alignSelf: 'stretch',
+    width: 40,
+    marginRight: -8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

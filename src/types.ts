@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { Animated, ColorValue, StyleProp, ViewStyle } from 'react-native';
 
 /** The safe area at the top and bottom of the screen that the list must avoid. */
@@ -8,6 +8,10 @@ export type Option<T extends string | number> = {
   label: string;
   value: T;
   disabled?: boolean;
+  /** A second line under the label. */
+  description?: string;
+  /** Drawn before the label. */
+  icon?: ReactNode;
 };
 
 export type MenuAnimation = 'pop' | 'unfold' | 'slide' | 'fade';
@@ -45,6 +49,12 @@ export type RenderOptionProps<T extends string | number> = {
   isSelected: boolean;
 };
 
+/** What a `ref` on the select gives you. */
+export type MotionSelectHandle = {
+  open: () => void;
+  close: () => void;
+};
+
 export type MotionSelectProps<T extends string | number> = {
   /** The choices, in the order they are listed. Values must be unique. */
   options: Option<T>[];
@@ -52,6 +62,14 @@ export type MotionSelectProps<T extends string | number> = {
   value: T | null;
   /** Called with the new value once the list has closed. */
   onChange: (value: T) => void;
+  /** Shows a clear button while something is selected. Set your value to null in it. */
+  onClear?: () => void;
+  /** What screen readers call the clear button. Defaults to 'Clear'. */
+  clearLabel?: string;
+  /** Called when the list opens, and once it has closed, after any onChange. */
+  onOpenChange?: (isOpen: boolean) => void;
+  /** Opens and closes the list from your own code. */
+  ref?: Ref<MotionSelectHandle>;
   /** What screen readers call this select. */
   accessibilityLabel: string;
   /** Shown while nothing is selected. Defaults to 'Select…'. */
@@ -64,7 +82,7 @@ export type MotionSelectProps<T extends string | number> = {
   duration?: number;
   /** Timing curve of the animation. Defaults to ease out, with a slight bounce for 'pop'. */
   easing?: (value: number) => number;
-  /** Row height, scaled up with the phone's font size. Defaults to 48. */
+  /** Row height, scaled up with the phone's font size. Defaults to 48, or 60 with descriptions. */
   optionHeight?: number;
   /** The tallest the list can be before it scrolls. Defaults to 320. */
   maxHeight?: number;

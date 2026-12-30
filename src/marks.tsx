@@ -11,6 +11,15 @@ export function Check({ color }: MarkProps) {
   return <View style={[styles.mark, styles.check, { borderColor: color }]} />;
 }
 
+export function Cross({ color }: MarkProps) {
+  return (
+    <View style={styles.cross}>
+      <View style={[styles.bar, styles.rising, { backgroundColor: color }]} />
+      <View style={[styles.bar, styles.falling, { backgroundColor: color }]} />
+    </View>
+  );
+}
+
 // Right-to-left layouts would swap left and right, and point the shapes sideways.
 // The web never swaps them, and warns about this style.
 const UNMIRRORED = Platform.select({
@@ -27,6 +36,10 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }],
   },
   chevron: { width: 8, height: 8 },
+  cross: { width: 14, height: 14, justifyContent: 'center' },
+  bar: { position: 'absolute', width: 14, height: 2, borderRadius: 1 },
+  rising: { transform: [{ rotate: '-45deg' }] },
+  falling: { transform: [{ rotate: '45deg' }] },
   // Turning it leaves the shape low, so the margin lifts it back.
   check: { width: 7, height: 13, marginHorizontal: 4, marginBottom: 4 },
 });

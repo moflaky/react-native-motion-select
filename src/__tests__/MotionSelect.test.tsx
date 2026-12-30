@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { useState, type ReactNode } from 'react';
+import { createRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Dimensions,
@@ -13,7 +13,11 @@ import {
   type HostInstance,
 } from 'react-native';
 
-import { MotionSelect, type MotionSelectProps } from '../index';
+import {
+  MotionSelect,
+  type MotionSelectHandle,
+  type MotionSelectProps,
+} from '../index';
 
 // React Native's own Modal mock unmounts a hidden modal. The real one stays in
 // the tree on iOS, where it calls onDismiss.
@@ -424,6 +428,114 @@ it('changes only the theme values it is given', async () => {
   expect(screen.getByText('Medium')).toHaveStyle({
     ...before,
     color: 'navy',
+  });
+});
+
+it('shows and reads out descriptions, and shows icons', async () => {
+  await render(
+    <Select
+      options={[
+        {
+          label: 'Lisbon',
+          value: 'lis',
+          description: 'Portugal',
+          icon: <Text>LIS</Text>,
+        },
+      ]}
+    />
+  );
+  await open();
+
+  expect(option('Lisbon, Portugal')).toBeOnTheScreen();
+  expect(screen.getByText('Portugal')).toBeOnTheScreen();
+  expect(screen.getByText('LIS')).toBeOnTheScreen();
+});
+
+describe('clearing', () => {
+  const clearButton = () => screen.queryByRole('button', { name: 'Clear' });
+
+  it('offers a button only with something to clear', async () => {
+    const onClear = jest.fn();
+    const { rerender } = await render(<Select value="m" />);
+    expect(clearButton()).toBeNull();
+
+    await rerender(<Select value="m" onClear={onClear} disabled />);
+    expect(clearButton()).toBeNull();
+
+    await rerender(<Select value="m" onClear={onClear} />);
+    await fireEvent.press(clearButton()!);
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(modal().props.visible).toBe(false);
+
+    await render(<Select onClear={onClear} />);
+    expect(clearButton()).toBeNull();
+  });
+
+  it('is an action of the trigger for screen readers', async () => {
+    const onClear = jest.fn();
+    await render(<Select value="m" onClear={onClear} clearLabel="Leeren" />);
+    expect(trigger().props.accessibilityActions).toEqual([
+      { name: 'clear', label: 'Leeren' },
+    ]);
+
+    await fireEvent(trigger(), 'accessibilityAction', {
+      nativeEvent: { actionName: 'clear' },
+    });
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('from code', () => {
+  it('opens and closes, but does not open when disabled', async () => {
+    const ref = createRef<MotionSelectHandle>();
+    const { rerender } = await render(<Select ref={ref} disabled />);
+    await act(() => ref.current?.open());
+    expect(modal().props.visible).toBe(false);
+
+    await rerender(<Select ref={ref} />);
+    // Closing a closed list must not get in the way of opening it.
+    await act(() => ref.current?.close());
+    await act(() => ref.current?.open());
+    await fireEvent(modal(), 'show');
+    await finishAnimations();
+    expect(items()).toHaveLength(3);
+
+    await act(() => ref.current?.close());
+    await finishClosing();
+    expect(modal().props.visible).toBe(false);
+  });
+
+  it('reports opening, then choosing, then closing', async () => {
+    const calls: unknown[] = [];
+    await render(
+      <Select
+        onOpenChange={(isOpen) => calls.push(isOpen)}
+        onChange={(value) => calls.push(value)}
+      />
+    );
+    await open();
+    expect(calls).toEqual([true]);
+
+    await fireEvent.press(option('Small'));
+    await finishClosing();
+    expect(calls).toEqual([true, 's', false]);
+  });
+
+  it('reports a list closed by rotation', async () => {
+    const window = Dimensions.get('window');
+    const onOpenChange = jest.fn();
+    await render(<Select onOpenChange={onOpenChange} />);
+    await open();
+
+    await act(() =>
+      Dimensions.set({
+        window: { ...window, width: window.height, height: window.width },
+      })
+    );
+    await finishClosing();
+
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+    await act(() => Dimensions.set({ window }));
   });
 });
 

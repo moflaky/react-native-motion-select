@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useImperativeHandle, useRef } from 'react';
 import { useWindowDimensions, type HostInstance } from 'react-native';
 
 import { Menu } from './Menu';
@@ -14,13 +14,17 @@ export function MotionSelect<T extends string | number>({
   options,
   value,
   onChange,
+  onClear,
+  clearLabel = 'Clear',
+  onOpenChange,
+  ref,
   accessibilityLabel,
   placeholder = 'Select…',
   disabled = false,
   animation,
   duration,
   easing,
-  optionHeight = 48,
+  optionHeight = options.some((option) => option.description) ? 60 : 48,
   maxHeight = 320,
   gap = 6,
   insets = NO_INSETS,
@@ -43,7 +47,15 @@ export function MotionSelect<T extends string | number>({
     onChosen: (chosen) => {
       if (chosen !== value) onChange(chosen);
     },
+    onOpenChange,
   });
+
+  useImperativeHandle(ref, () => ({
+    open: () => {
+      if (!disabled) open();
+    },
+    close: () => close(),
+  }));
 
   return (
     <>
@@ -56,6 +68,8 @@ export function MotionSelect<T extends string | number>({
         theme={theme}
         progress={progress}
         onPress={open}
+        onClear={onClear}
+        clearLabel={clearLabel}
         accessibilityLabel={accessibilityLabel}
         renderTrigger={renderTrigger}
         style={style}
