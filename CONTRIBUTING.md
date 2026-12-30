@@ -25,10 +25,11 @@ This runs lint, type checking, tests and the build. It is exactly what CI runs.
 
 - `src/index.ts`: the public exports.
 - `src/types.ts`: the public types and prop documentation.
-- `src/MotionSelect.tsx`: the component, which joins the parts below.
+- `src/MotionSelect.tsx` and `src/MotionMultiSelect.tsx`: the two components, for one choice or several.
+- `src/Select.tsx`: what they share, which joins the parts below.
 - `src/Trigger.tsx`: the button that opens the list.
 - `src/Menu.tsx`: the modal, and measuring where the trigger is.
-- `src/OptionList.tsx`, `src/OptionRow.tsx` and `src/EmptyList.tsx`: the list, its rows, and what shows without any.
+- `src/OptionList.tsx`, `src/OptionRows.tsx`, `src/OptionRow.tsx` and `src/EmptyList.tsx`: the list, its rows, and what shows without any.
 - `src/SearchField.tsx`, `src/useSearch.ts` and `src/matchesQuery.ts`: the search field, the search itself, and what counts as a match.
 - `src/useListPosition.ts` and `src/useKeyboardTop.ts`: where the list goes, and staying clear of the keyboard.
 - `src/useMenuPhase.ts`: opening, closing and waiting for the keyboard.

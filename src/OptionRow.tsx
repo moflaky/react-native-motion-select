@@ -8,15 +8,16 @@ import {
 } from 'react-native';
 
 import { Check } from './marks';
-import type { MotionSelectProps, Option, Theme } from './types';
+import type { CommonProps, Option, Theme } from './types';
 
 type OptionRowProps<T extends string | number> = Pick<
-  MotionSelectProps<T>,
+  CommonProps<T>,
   'renderOption'
 > & {
   ref: RefObject<HostInstance | null> | null;
   option: Option<T>;
   isSelected: boolean;
+  isMulti: boolean;
   height: number;
   theme: Theme;
   onPress: () => void;
@@ -26,6 +27,7 @@ export function OptionRow<T extends string | number>({
   ref,
   option,
   isSelected,
+  isMulti,
   height,
   theme,
   onPress,
@@ -41,14 +43,20 @@ export function OptionRow<T extends string | number>({
         styles.row,
         // Nested corners look even when the inner radius is the smaller one.
         { height, borderRadius: Math.max(theme.radius - 4, 0) },
-        (isSelected || pressed) && { backgroundColor: theme.highlight },
+        // Several highlighted rows in a row would blend into one block.
+        (pressed || (isSelected && !isMulti)) && {
+          backgroundColor: theme.highlight,
+        },
         disabled && styles.disabled,
       ]}
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="menuitem"
+      accessibilityRole={isMulti ? 'checkbox' : 'menuitem'}
       accessibilityLabel={description ? `${label}, ${description}` : label}
-      accessibilityState={{ selected: isSelected, disabled }}
+      accessibilityState={{
+        [isMulti ? 'checked' : 'selected']: isSelected,
+        disabled,
+      }}
     >
       {renderOption ? (
         renderOption({ option, isSelected })

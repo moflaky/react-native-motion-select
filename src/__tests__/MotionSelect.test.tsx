@@ -14,7 +14,9 @@ import {
 } from 'react-native';
 
 import {
+  MotionMultiSelect,
   MotionSelect,
+  type MotionMultiSelectProps,
   type MotionSelectHandle,
   type MotionSelectProps,
 } from '../index';
@@ -626,6 +628,83 @@ describe('loading and searching a server', () => {
     await open();
     expect(spinners()).toHaveLength(1);
     expect(items()).toHaveLength(3);
+  });
+});
+
+describe('selecting several', () => {
+  type MultiProps = Partial<MotionMultiSelectProps<string>>;
+
+  function MultiSelect({
+    value: initial = [],
+    onChange,
+    ...props
+  }: MultiProps) {
+    const [value, setValue] = useState(initial);
+    return (
+      <MotionMultiSelect
+        options={options}
+        accessibilityLabel="Size"
+        {...props}
+        value={value}
+        onChange={(next) => {
+          onChange?.(next);
+          setValue(next);
+        }}
+        onClear={() => setValue([])}
+      />
+    );
+  }
+
+  const box = (name: string) => screen.getByRole('checkbox', { name });
+
+  it('stays open, and reports every tap', async () => {
+    const onChange = jest.fn();
+    await render(<MultiSelect value={['m']} onChange={onChange} />);
+    await open();
+    expect(box('Medium')).toBeChecked();
+    expect(box('Small')).not.toBeChecked();
+
+    await fireEvent.press(box('Small'));
+    expect(box('Small')).toBeChecked();
+    await fireEvent.press(box('Medium'));
+    expect(box('Medium')).not.toBeChecked();
+
+    expect(onChange.mock.calls).toEqual([[['m', 's']], [['s']]]);
+    expect(trigger()).toBeExpanded();
+  });
+
+  it('lists the labels in the order they were picked, until cleared', async () => {
+    await render(<MultiSelect value={['m', 's']} />);
+    expect(trigger()).toHaveAccessibilityValue({ text: 'Medium, Small' });
+
+    await fireEvent.press(screen.getByLabelText('Clear'));
+    expect(trigger()).toHaveAccessibilityValue({ text: 'Select…' });
+  });
+
+  it('closes on a tap outside, and ignores taps from then on', async () => {
+    const onChange = jest.fn();
+    const onOpenChange = jest.fn();
+    await render(
+      <MultiSelect onChange={onChange} onOpenChange={onOpenChange} />
+    );
+    await open();
+    await fireEvent.press(box('Small'));
+    await fireEvent.press(backdrop());
+    await fireEvent.press(box('Medium'));
+    await finishClosing();
+
+    expect(onChange.mock.calls).toEqual([[['s']]]);
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('gives a custom trigger every selected option', async () => {
+    await render(
+      <MultiSelect
+        value={['s', 'm']}
+        renderTrigger={({ selected }) => <Text>{selected.length} sizes</Text>}
+      />
+    );
+    expect(screen.getByText('2 sizes')).toBeOnTheScreen();
   });
 });
 

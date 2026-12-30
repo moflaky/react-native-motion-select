@@ -44,6 +44,12 @@ export type RenderTriggerProps<T extends string | number> = {
   progress: Animated.Value;
 };
 
+/** Like RenderTriggerProps, with every selected option in the order it was picked. */
+export type RenderMultiTriggerProps<T extends string | number> = Omit<
+  RenderTriggerProps<T>,
+  'selected'
+> & { selected: Option<T>[] };
+
 export type RenderOptionProps<T extends string | number> = {
   option: Option<T>;
   isSelected: boolean;
@@ -55,13 +61,10 @@ export type MotionSelectHandle = {
   close: () => void;
 };
 
-export type MotionSelectProps<T extends string | number> = {
+/** What both selects share. */
+export type CommonProps<T extends string | number> = {
   /** The choices, in the order they are listed. Values must be unique. */
   options: Option<T>[];
-  /** The selected option's value, or null for no selection. */
-  value: T | null;
-  /** Called with the new value once the list has closed. */
-  onChange: (value: T) => void;
   /** Shows a search field above the options. */
   searchable?: boolean;
   /** Shown in the empty search field, and read by screen readers. Defaults to 'Search'. */
@@ -77,7 +80,7 @@ export type MotionSelectProps<T extends string | number> = {
   loading?: boolean;
   /** Shown when there is nothing to list. Defaults to 'No results'. */
   emptyText?: string;
-  /** Shows a clear button while something is selected. Set your value to null in it. */
+  /** Shows a clear button while something is selected. Empty your value in it. */
   onClear?: () => void;
   /** What screen readers call the clear button. Defaults to 'Clear'. */
   clearLabel?: string;
@@ -109,8 +112,6 @@ export type MotionSelectProps<T extends string | number> = {
   colorScheme?: 'auto' | 'light' | 'dark';
   /** Changes any of the built-in colors, the corner radius or the font. */
   theme?: Partial<Theme>;
-  /** Replaces the built-in trigger contents and styling. `style` still applies. */
-  renderTrigger?: (props: RenderTriggerProps<T>) => ReactNode;
   /** Replaces a row's contents. Pressing and accessibility stay built in. */
   renderOption?: (props: RenderOptionProps<T>) => ReactNode;
   /** Style of the trigger. */
@@ -120,3 +121,22 @@ export type MotionSelectProps<T extends string | number> = {
   /** Test ID of the trigger. */
   testID?: string;
 };
+
+export type MotionSelectProps<T extends string | number> = CommonProps<T> & {
+  /** The selected option's value, or null for no selection. */
+  value: T | null;
+  /** Called with the new value once the list has closed. */
+  onChange: (value: T) => void;
+  /** Replaces the built-in trigger contents and styling. `style` still applies. */
+  renderTrigger?: (props: RenderTriggerProps<T>) => ReactNode;
+};
+
+export type MotionMultiSelectProps<T extends string | number> =
+  CommonProps<T> & {
+    /** The selected options' values, or an empty list for no selection. */
+    value: T[];
+    /** Called with all the values on every tap, while the list stays open. */
+    onChange: (value: T[]) => void;
+    /** Replaces the built-in trigger contents and styling. `style` still applies. */
+    renderTrigger?: (props: RenderMultiTriggerProps<T>) => ReactNode;
+  };

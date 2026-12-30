@@ -17,6 +17,7 @@ import { InsideModal } from './screens/InsideModal';
 import { Keyboard } from './screens/Keyboard';
 import { Look } from './screens/Look';
 import { LongList } from './screens/LongList';
+import { MultiSelect } from './screens/MultiSelect';
 import { OpensModal } from './screens/OpensModal';
 import { Positions } from './screens/Positions';
 import { RowsAndControl } from './screens/RowsAndControl';
@@ -56,6 +57,13 @@ const scenarios: Scenario[] = [
     // A ScrollView would swallow the first tap while the keyboard is up.
     scrolls: false,
     Content: ServerSearch,
+  },
+  {
+    title: 'Multi-select',
+    check: 'Pick several: the list stays open and never jumps.',
+    // A ScrollView would swallow the first tap while the keyboard is up.
+    scrolls: false,
+    Content: MultiSelect,
   },
   {
     title: 'Positions',

@@ -8,14 +8,14 @@ import {
 } from 'react-native';
 
 import { Chevron, Cross } from './marks';
-import type { MotionSelectProps, Option, Theme } from './types';
+import type { MotionMultiSelectProps, Option, Theme } from './types';
 
 type TriggerProps<T extends string | number> = Pick<
-  MotionSelectProps<T>,
+  MotionMultiSelectProps<T>,
   'accessibilityLabel' | 'onClear' | 'renderTrigger' | 'style' | 'testID'
 > & {
   ref: RefObject<HostInstance | null>;
-  selected: Option<T> | null;
+  selected: Option<T>[];
   placeholder: string;
   clearLabel: string;
   disabled: boolean;
@@ -41,8 +41,11 @@ export function Trigger<T extends string | number>({
   style,
   testID,
 }: TriggerProps<T>) {
-  const text = selected?.label ?? placeholder;
-  const canClear = onClear && selected && !disabled;
+  const hasSelection = selected.length > 0;
+  const text = hasSelection
+    ? selected.map((option) => option.label).join(', ')
+    : placeholder;
+  const canClear = onClear && hasSelection && !disabled;
   const rotate = progress.interpolate({
     inputRange: [0, 1],
     outputRange: ['0deg', '180deg'],
@@ -88,7 +91,7 @@ export function Trigger<T extends string | number>({
             style={[
               styles.label,
               {
-                color: selected ? theme.text : theme.mutedText,
+                color: hasSelection ? theme.text : theme.mutedText,
                 fontFamily: theme.fontFamily,
               },
             ]}
