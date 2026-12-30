@@ -68,6 +68,13 @@ export type MotionSelectProps<T extends string | number> = {
   searchPlaceholder?: string;
   /** Decides which options match. By default, looks for the text in labels and descriptions, ignoring case and accents. */
   filter?: (option: Option<T>, query: string) => boolean;
+  /**
+   * Shows the search field and leaves the searching to you: put what you find in
+   * `options`. Called as the text changes, and with '' when the list closes.
+   */
+  onSearch?: (query: string) => void;
+  /** Shows a spinner, in the search field if there are options to show already. */
+  loading?: boolean;
   /** Shown when there is nothing to list. Defaults to 'No results'. */
   emptyText?: string;
   /** Shows a clear button while something is selected. Set your value to null in it. */

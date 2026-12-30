@@ -22,6 +22,7 @@ import { Positions } from './screens/Positions';
 import { RowsAndControl } from './screens/RowsAndControl';
 import { Search } from './screens/Search';
 import { Scrolling } from './screens/Scrolling';
+import { ServerSearch } from './screens/ServerSearch';
 import { colors, space, useScreenPadding } from './theme';
 
 type Scenario = {
@@ -48,6 +49,13 @@ const scenarios: Scenario[] = [
     // A ScrollView would swallow the first tap while the keyboard is up.
     scrolls: false,
     Content: Search,
+  },
+  {
+    title: 'Server search',
+    check: 'A spinner shows while results load, and the size never jumps.',
+    // A ScrollView would swallow the first tap while the keyboard is up.
+    scrolls: false,
+    Content: ServerSearch,
   },
   {
     title: 'Positions',

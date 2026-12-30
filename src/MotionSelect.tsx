@@ -1,10 +1,10 @@
-import { useImperativeHandle, useRef } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useWindowDimensions, type HostInstance } from 'react-native';
 
 import { matchesQuery } from './matchesQuery';
 import { Menu } from './Menu';
 import { Trigger } from './Trigger';
-import type { MotionSelectProps } from './types';
+import type { MotionSelectProps, Option } from './types';
 import { useMenuAnimation } from './useMenuAnimation';
 import { useMenuPhase } from './useMenuPhase';
 import { useTheme } from './useTheme';
@@ -19,6 +19,8 @@ export function MotionSelect<T extends string | number>({
   searchable = false,
   searchPlaceholder = 'Search',
   filter = matchesQuery,
+  onSearch,
+  loading = false,
   emptyText = 'No results',
   onClear,
   clearLabel = 'Clear',
@@ -44,6 +46,7 @@ export function MotionSelect<T extends string | number>({
 }: MotionSelectProps<T>) {
   const triggerRef = useRef<HostInstance>(null);
   const theme = useTheme({ colorScheme, theme: themeChanges });
+  const findOption = useOptionLookup(options, onSearch !== undefined);
   const { fontScale } = useWindowDimensions();
   // Rows grow with large text, but never shrink below the given height.
   const scale = Math.max(fontScale, 1);
@@ -69,7 +72,7 @@ export function MotionSelect<T extends string | number>({
     <>
       <Trigger
         ref={triggerRef}
-        selected={options.find((option) => option.value === value) ?? null}
+        selected={value === null ? null : findOption(value)}
         placeholder={placeholder}
         disabled={disabled}
         isOpen={phase !== 'closed'}
@@ -90,9 +93,11 @@ export function MotionSelect<T extends string | number>({
         options={options}
         value={value}
         rowHeight={optionHeight * scale}
-        searchHeight={searchable ? SEARCH_HEIGHT * scale : 0}
+        searchHeight={searchable || onSearch ? SEARCH_HEIGHT * scale : 0}
         searchPlaceholder={searchPlaceholder}
         filter={filter}
+        onSearch={onSearch}
+        loading={loading}
         emptyText={emptyText}
         maxHeight={maxHeight}
         gap={gap}
@@ -107,4 +112,19 @@ export function MotionSelect<T extends string | number>({
       />
     </>
   );
+}
+
+/** Finds an option by its value, even after a search has taken it out of the list. */
+function useOptionLookup<T extends string | number>(
+  options: Option<T>[],
+  remembers: boolean
+) {
+  const [seen] = useState(() => new Map<T, Option<T>>());
+
+  useEffect(() => {
+    if (remembers) options.forEach((option) => seen.set(option.value, option));
+  }, [options, remembers, seen]);
+
+  return (value: T) =>
+    options.find((option) => option.value === value) ?? seen.get(value) ?? null;
 }

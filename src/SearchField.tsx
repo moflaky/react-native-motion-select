@@ -1,4 +1,4 @@
-import { StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { Magnifier } from './marks';
 import type { Theme } from './types';
@@ -7,6 +7,7 @@ type SearchFieldProps = {
   value: string;
   onChangeText: (text: string) => void;
   placeholder: string;
+  loading: boolean;
   height: number;
   theme: Theme;
 };
@@ -15,6 +16,7 @@ export function SearchField({
   value,
   onChangeText,
   placeholder,
+  loading,
   height,
   theme,
 }: SearchFieldProps) {
@@ -37,6 +39,13 @@ export function SearchField({
         clearButtonMode="while-editing"
         returnKeyType="search"
       />
+      {loading && (
+        <ActivityIndicator
+          size="small"
+          color={theme.mutedText}
+          testID="motion-select-spinner"
+        />
+      )}
     </View>
   );
 }

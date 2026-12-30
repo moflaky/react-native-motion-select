@@ -1,27 +1,27 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import {
   Animated,
   FlatList,
   I18nManager,
-  Platform,
   StyleSheet,
-  Text,
   type HostInstance,
 } from 'react-native';
 
-import { avoidKeyboard, getMenuPosition, type Rect } from './getMenuPosition';
+import { EmptyList } from './EmptyList';
+import type { Rect } from './getMenuPosition';
 import { OptionRow } from './OptionRow';
 import { SearchField } from './SearchField';
 import type { Insets, MotionSelectProps, Option, Theme } from './types';
-import { useKeyboardTop } from './useKeyboardTop';
+import { useListPosition } from './useListPosition';
 import type { useMenuAnimation } from './useMenuAnimation';
+import { useSearch } from './useSearch';
 
 const BORDER = 1;
 const PADDING = 5;
 
 export type OptionListProps<T extends string | number> = Pick<
   MotionSelectProps<T>,
-  'options' | 'value' | 'renderOption' | 'menuStyle'
+  'options' | 'value' | 'onSearch' | 'renderOption' | 'menuStyle'
 > & {
   /** Where the trigger is, measured from the corner of the container. */
   trigger: Rect;
@@ -40,6 +40,7 @@ export type OptionListProps<T extends string | number> = Pick<
   /** Zero without a search field. */
   searchHeight: number;
   searchPlaceholder: string;
+  loading: boolean;
   emptyText: string;
   filter: (option: Option<T>, query: string) => boolean;
   onSelect: (value: T) => void;
@@ -60,38 +61,33 @@ export function OptionList<T extends string | number>({
   theme,
   searchHeight,
   searchPlaceholder,
+  loading,
   emptyText,
   filter,
+  onSearch,
   menuStyle,
   renderOption,
   onSelect,
 }: OptionListProps<T>) {
-  const [query, setQuery] = useState('');
-  const shown = query ? options.filter((each) => filter(each, query)) : options;
+  const { query, search, shown } = useSearch({ options, filter, onSearch });
+  // The number of options may still change, so start at full height and stay there.
+  const [isFullHeight] = useState(loading || onSearch !== undefined);
 
   // An empty list still has room for its message.
   const heightOf = (count: number) =>
     Math.max(count, 1) * rowHeight + 2 * PADDING;
   const frame = 2 * BORDER + searchHeight;
-  const position = getMenuPosition({
+  const place = useListPosition({
     trigger,
     container,
+    currentHeight,
     // Of all options, so that the list keeps its size during a search.
-    contentHeight: heightOf(options.length) + frame,
+    contentHeight: isFullHeight ? maxHeight : heightOf(options.length) + frame,
     maxHeight,
     gap,
     insets,
   });
-  const { left, top, width, opensUpward } = position;
-  // iOS draws the keyboard over the modal, and leaves its height alone.
-  const keyboardTop = useKeyboardTop() ?? Infinity;
-  const { height, shift } = avoidKeyboard({
-    position,
-    container,
-    visibleBottom: Math.min(currentHeight, keyboardTop - container.y),
-    insets,
-  });
-  const translateY = useAnimatedShift(shift);
+  const { left, top, width, height, opensUpward, translateY } = place;
   const animated = getStyles(height, opensUpward);
 
   // A thicker border from menuStyle would let a list that fits scroll by a hair.
@@ -127,71 +123,50 @@ export function OptionList<T extends string | number>({
           {searchHeight > 0 && (
             <SearchField
               value={query}
-              onChangeText={setQuery}
+              onChangeText={search}
               placeholder={searchPlaceholder}
+              loading={loading && shown.length > 0}
               height={searchHeight}
               theme={theme}
             />
           )}
-          <FlatList
-            // A new list for each search, which starts at the top.
-            key={query}
-            style={{ borderRadius }}
-            contentContainerStyle={styles.rows}
-            data={shown}
-            keyExtractor={(option) => String(option.value)}
-            getItemLayout={(_, index) => ({
-              length: rowHeight,
-              offset: PADDING + rowHeight * index,
-              index,
-            })}
-            initialScrollIndex={query ? 0 : Math.min(focusIndex, lastStart)}
-            scrollEnabled={scrollable}
-            showsVerticalScrollIndicator={scrollable}
-            // Without this, the first tap would only hide the keyboard.
-            keyboardShouldPersistTaps="handled"
-            ListEmptyComponent={
-              <Text
-                style={[
-                  styles.empty,
-                  { color: theme.mutedText, fontFamily: theme.fontFamily },
-                ]}
-                accessibilityLiveRegion="polite"
-              >
-                {emptyText}
-              </Text>
-            }
-            renderItem={({ item, index }) => (
-              <OptionRow
-                ref={index === focusIndex ? focusRef : null}
-                option={item}
-                isSelected={index === selectedIndex}
-                height={rowHeight}
-                theme={theme}
-                onPress={() => onSelect(item.value)}
-                renderOption={renderOption}
-              />
-            )}
-          />
+          {shown.length > 0 ? (
+            <FlatList
+              // A new list for each search, which starts at the top.
+              key={query}
+              style={{ borderRadius }}
+              contentContainerStyle={styles.rows}
+              data={shown}
+              keyExtractor={(option) => String(option.value)}
+              getItemLayout={(_, index) => ({
+                length: rowHeight,
+                offset: PADDING + rowHeight * index,
+                index,
+              })}
+              initialScrollIndex={query ? 0 : Math.min(focusIndex, lastStart)}
+              scrollEnabled={scrollable}
+              showsVerticalScrollIndicator={scrollable}
+              // Without this, the first tap would only hide the keyboard.
+              keyboardShouldPersistTaps="handled"
+              renderItem={({ item, index }) => (
+                <OptionRow
+                  ref={index === focusIndex ? focusRef : null}
+                  option={item}
+                  isSelected={index === selectedIndex}
+                  height={rowHeight}
+                  theme={theme}
+                  onPress={() => onSelect(item.value)}
+                  renderOption={renderOption}
+                />
+              )}
+            />
+          ) : (
+            <EmptyList loading={loading} text={emptyText} theme={theme} />
+          )}
         </Animated.View>
       </Animated.View>
     </Animated.View>
   );
-}
-
-function useAnimatedShift(shift: number) {
-  const [translateY] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    Animated.timing(translateY, {
-      toValue: shift,
-      // About as long as the keyboard takes.
-      duration: 250,
-      useNativeDriver: Platform.OS !== 'web',
-    }).start();
-  }, [translateY, shift]);
-
-  return translateY;
 }
 
 const styles = StyleSheet.create({
@@ -206,5 +181,4 @@ const styles = StyleSheet.create({
     boxShadow: '0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06)',
   },
   rows: { padding: PADDING },
-  empty: { padding: 14, fontSize: 16, textAlign: 'center' },
 });

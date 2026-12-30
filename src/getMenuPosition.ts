@@ -10,7 +10,7 @@ export type MenuPosition = {
   opensUpward: boolean;
 };
 
-type Options = {
+export type MenuPositionOptions = {
   trigger: Rect;
   container: { width: number; height: number };
   contentHeight: number;
@@ -33,7 +33,7 @@ export function getMenuPosition({
   maxHeight,
   gap,
   insets,
-}: Options): MenuPosition {
+}: MenuPositionOptions): MenuPosition {
   const usableTop = insets.top;
   const usableBottom = container.height - insets.bottom;
   // Clamping keeps the list on screen when the trigger has scrolled away.
@@ -60,7 +60,7 @@ export function getMenuPosition({
   };
 }
 
-type KeyboardOptions = Pick<Options, 'container' | 'insets'> & {
+type KeyboardOptions = Pick<MenuPositionOptions, 'container' | 'insets'> & {
   position: MenuPosition;
   /** How far down the container can be seen. */
   visibleBottom: number;

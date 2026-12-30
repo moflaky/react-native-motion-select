@@ -558,6 +558,77 @@ describe('searching', () => {
   });
 });
 
+describe('loading and searching a server', () => {
+  const spinners = () => screen.queryAllByTestId('motion-select-spinner');
+  const search = (text: string) =>
+    fireEvent.changeText(screen.getByLabelText('Search'), text);
+
+  it('passes on the text, and leaves the options alone', async () => {
+    const onSearch = jest.fn();
+    await render(<Select onSearch={onSearch} />);
+    await open();
+
+    await search('zzz');
+    expect(onSearch.mock.calls).toEqual([['zzz']]);
+    expect(items()).toHaveLength(3);
+  });
+
+  it('starts the search over when the list closes', async () => {
+    const onSearch = jest.fn();
+    await render(<Select onSearch={onSearch} />);
+    await open();
+    await fireEvent.press(backdrop());
+    await finishClosing();
+    expect(onSearch).not.toHaveBeenCalled();
+
+    await open();
+    await search('med');
+    await fireEvent.press(backdrop());
+    await finishClosing();
+    expect(onSearch.mock.calls).toEqual([['med'], ['']]);
+  });
+
+  it('keeps showing a choice that is no longer among the results', async () => {
+    function Results() {
+      const [text, setText] = useState('');
+      const results = text ? options.slice(1) : options.slice(0, 1);
+      return <Select options={results} onSearch={setText} />;
+    }
+    await render(<Results />);
+    await open();
+    await search('med');
+    await fireEvent.press(option('Medium'));
+    await finishClosing();
+    expect(trigger()).toHaveAccessibilityValue({ text: 'Medium' });
+  });
+
+  it('forgets a removed option without a server search', async () => {
+    const { rerender } = await render(<Select value="m" />);
+    await rerender(<Select value="m" options={options.slice(0, 1)} />);
+    expect(trigger()).toHaveAccessibilityValue({ text: 'Select…' });
+  });
+
+  it('shows a spinner instead of the empty message, at a steady size', async () => {
+    const { rerender } = await render(<Select options={[]} loading />);
+    await open();
+    expect(spinners()).toHaveLength(1);
+    expect(screen.queryByText('No results')).toBeNull();
+
+    await rerender(<Select loading={false} />);
+    expect(spinners()).toHaveLength(0);
+    expect(
+      stylesAround('Small').find((style) => style.top === 154)?.height
+    ).toBe(320);
+  });
+
+  it('keeps the results in view while loading more', async () => {
+    await render(<Select onSearch={jest.fn()} loading />);
+    await open();
+    expect(spinners()).toHaveLength(1);
+    expect(items()).toHaveLength(3);
+  });
+});
+
 describe('from code', () => {
   it('opens and closes, but does not open when disabled', async () => {
     const ref = createRef<MotionSelectHandle>();

@@ -28,12 +28,12 @@ This runs lint, type checking, tests and the build. It is exactly what CI runs.
 - `src/MotionSelect.tsx`: the component, which joins the parts below.
 - `src/Trigger.tsx`: the button that opens the list.
 - `src/Menu.tsx`: the modal, and measuring where the trigger is.
-- `src/OptionList.tsx` and `src/OptionRow.tsx`: the list and its rows.
-- `src/SearchField.tsx` and `src/matchesQuery.ts`: the search field, and what counts as a match.
-- `src/useKeyboardTop.ts`: where the keyboard is.
+- `src/OptionList.tsx`, `src/OptionRow.tsx` and `src/EmptyList.tsx`: the list, its rows, and what shows without any.
+- `src/SearchField.tsx`, `src/useSearch.ts` and `src/matchesQuery.ts`: the search field, the search itself, and what counts as a match.
+- `src/useListPosition.ts` and `src/useKeyboardTop.ts`: where the list goes, and staying clear of the keyboard.
 - `src/useMenuPhase.ts`: opening, closing and waiting for the keyboard.
 - `src/useMenuAnimation.ts`: the animations and the reduced motion setting.
-- `src/getMenuPosition.ts`: plain functions that place the list above or below the trigger, and clear of the keyboard.
+- `src/getMenuPosition.ts`: the plain functions behind that.
 - `src/useTheme.ts`: the built-in colors, and changes to them.
 - `src/marks.tsx`: the arrow, check mark and other small shapes, drawn without an icon library.
 - `src/moveFocus.ts`: moves focus for screen readers, and for the keyboard on the web.
