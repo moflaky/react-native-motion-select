@@ -31,7 +31,7 @@ jest.mock('react-native/Libraries/Modal/Modal', () => {
 
 // Every View in the test renderer shares this mock.
 const native = jest.requireActual<{
-  default: { measureInWindow: jest.Mock };
+  default: { measureInWindow: jest.Mock; focus: jest.Mock };
 }>('@react-native/jest-preset/jest/MockNativeMethods').default;
 
 type Measured = (x: number, y: number, width: number, height: number) => void;
@@ -308,6 +308,23 @@ it('opens again after closing', async () => {
   await finishClosing();
 
   expect(onChange.mock.calls).toEqual([['s'], ['m']]);
+});
+
+it('moves focus on the web, where sendAccessibilityEvent does not exist', async () => {
+  jest.replaceProperty(Platform, 'OS', 'web');
+  const { sendAccessibilityEvent } = AccessibilityInfo;
+  jest.mocked(sendAccessibilityEvent).mockClear();
+  native.focus.mockClear();
+  await render(<Select />);
+
+  await open();
+  expect(native.focus).toHaveBeenCalledTimes(1);
+
+  await fireEvent.press(option('Small'));
+  await finishClosing();
+  expect(native.focus).toHaveBeenCalledTimes(2);
+  expect(sendAccessibilityEvent).not.toHaveBeenCalled();
+  expect(screen.getByText('Small')).toBeOnTheScreen();
 });
 
 it('opens a long list at the selection, with the rows above it drawn', async () => {

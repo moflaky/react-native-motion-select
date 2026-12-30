@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AccessibilityInfo, Animated, Easing } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
 
 import type { MenuAnimation } from './types';
 
@@ -39,7 +39,8 @@ export function useMenuAnimation({
       Animated.timing(progress, {
         ...timing.current,
         toValue,
-        useNativeDriver: true,
+        // The web has no native driver, and warns when asked for one.
+        useNativeDriver: Platform.OS !== 'web',
       }).start(({ finished }) => {
         if (finished) onFinished();
       });
