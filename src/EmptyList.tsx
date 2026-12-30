@@ -11,14 +11,12 @@ export function EmptyList({
   theme: { mutedText, fontFamily },
 }: EmptyListProps) {
   return (
-    <View style={styles.space}>
+    // Not on the text, which ignores aria-live on Android.
+    <View style={styles.space} aria-live="polite">
       {loading ? (
         <ActivityIndicator color={mutedText} testID="motion-select-spinner" />
       ) : (
-        <Text
-          style={[styles.text, { color: mutedText, fontFamily }]}
-          aria-live="polite"
-        >
+        <Text style={[styles.text, { color: mutedText, fontFamily }]}>
           {text}
         </Text>
       )}

@@ -17,15 +17,15 @@ export type Option<T extends string | number> = {
 export type MenuAnimation = 'pop' | 'unfold' | 'slide' | 'fade';
 
 export type Theme = {
-  /** The check mark. Follows `text` unless set. */
+  /** The check mark, and the keyboard's outline in a browser. Follows `text` unless set. */
   accent: ColorValue;
   /** Behind the trigger and the list. */
   background: ColorValue;
   text: ColorValue;
-  /** The placeholder and the arrow. */
+  /** The placeholder, descriptions, and icons such as the arrow. */
   mutedText: ColorValue;
   border: ColorValue;
-  /** Behind the selected row, and a row being pressed. */
+  /** Behind selected rows, and a row being pressed or under the mouse. */
   highlight: ColorValue;
   /** Corners of the trigger. The list and its rows follow it. */
   radius: number;
@@ -108,7 +108,7 @@ export type CommonProps<T extends string | number> = {
   gap?: number;
   /** Screen edges the list must stay clear of. Defaults to none. */
   insets?: Insets;
-  /** Which built-in colors to use. Defaults to 'auto', which follows the phone. */
+  /** Which built-in colors to use. Defaults to 'auto', which follows the phone or browser. */
   colorScheme?: 'auto' | 'light' | 'dark';
   /** Changes any of the built-in colors, the corner radius or the font. */
   theme?: Partial<Theme>;
