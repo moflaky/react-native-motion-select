@@ -1,7 +1,7 @@
 {
   "name": "react-native-motion-select",
   "version": "0.1.0",
-  "description": "A React Native select whose list animates open and closed, with zero runtime dependencies.",
+  "description": "An animated select for iOS, Android and web, with search, multi-select and dark mode. Zero runtime dependencies.",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
   "exports": {
@@ -27,7 +27,12 @@
     "react-native",
     "ios",
     "android",
+    "web",
+    "expo",
     "select",
+    "multi-select",
+    "dropdown",
+    "search",
     "animation"
   ],
   "repository": {

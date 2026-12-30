@@ -11,7 +11,7 @@ npm install
 npm run example
 ```
 
-`npm run example` starts the example app. Open it in Expo Go on your phone.
+`npm run example` starts the example app. Open it in Expo Go on your phone, or press `w` for a browser.
 
 ## Checks
 
