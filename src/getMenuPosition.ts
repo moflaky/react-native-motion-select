@@ -20,6 +20,9 @@ type Options = {
   insets: Insets;
 };
 
+// Between the list and a keyboard under it.
+const KEYBOARD_GAP = 8;
+
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
@@ -55,4 +58,25 @@ export function getMenuPosition({
     height,
     opensUpward,
   };
+}
+
+type KeyboardOptions = Pick<Options, 'container' | 'insets'> & {
+  position: MenuPosition;
+  /** How far down the container can be seen. */
+  visibleBottom: number;
+};
+
+/** Moves the list up to clear a keyboard, and shrinks it if that is not enough. */
+export function avoidKeyboard({
+  position: { top, height },
+  container,
+  visibleBottom,
+  insets,
+}: KeyboardOptions) {
+  // Two ways of measuring the same height can differ by a rounding error.
+  if (visibleBottom > container.height - 1) return { height, shift: 0 };
+
+  const bottom = visibleBottom - KEYBOARD_GAP;
+  const fitted = clamp(bottom - insets.top, 0, height);
+  return { height: fitted, shift: Math.min(bottom - (top + fitted), 0) };
 }

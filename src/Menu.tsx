@@ -17,7 +17,7 @@ type Layout = Pick<OptionListProps<string>, 'trigger' | 'container'>;
 
 type MenuProps<T extends string | number> = Omit<
   OptionListProps<T>,
-  keyof Layout | 'focusRef' | 'getStyles'
+  keyof Layout | 'currentHeight' | 'focusRef' | 'getStyles'
 > & {
   phase: Phase;
   triggerRef: RefObject<HostInstance | null>;
@@ -41,6 +41,7 @@ export function Menu<T extends string | number>({
   const rootRef = useRef<HostInstance>(null);
   const focusRef = useRef<HostInstance>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
+  const [currentHeight, setCurrentHeight] = useState(Infinity);
   // Forget the measurements, so that each opening positions itself afresh.
   if (phase === 'closed' && layout) setLayout(null);
 
@@ -68,7 +69,12 @@ export function Menu<T extends string | number>({
         setLayout({
           // The modal may not start where the app's window does.
           trigger: { x: x - rootX, y: y - rootY, width, height },
-          container: { width: rootWidth, height: rootHeight },
+          container: {
+            x: rootX,
+            y: rootY,
+            width: rootWidth,
+            height: rootHeight,
+          },
         });
       });
     });
@@ -87,7 +93,14 @@ export function Menu<T extends string | number>({
       onRequestClose={onClose}
       onDismiss={onGone}
     >
-      <View ref={rootRef} style={styles.root} onAccessibilityEscape={onClose}>
+      <View
+        ref={rootRef}
+        style={styles.root}
+        onLayout={({ nativeEvent }) =>
+          setCurrentHeight(nativeEvent.layout.height)
+        }
+        onAccessibilityEscape={onClose}
+      >
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onClose}
@@ -99,6 +112,7 @@ export function Menu<T extends string | number>({
           <OptionList
             {...listProps}
             {...layout}
+            currentHeight={currentHeight}
             focusRef={focusRef}
             getStyles={getStyles}
           />

@@ -20,6 +20,7 @@ import { LongList } from './screens/LongList';
 import { OpensModal } from './screens/OpensModal';
 import { Positions } from './screens/Positions';
 import { RowsAndControl } from './screens/RowsAndControl';
+import { Search } from './screens/Search';
 import { Scrolling } from './screens/Scrolling';
 import { colors, space, useScreenPadding } from './theme';
 
@@ -40,6 +41,13 @@ const scenarios: Scenario[] = [
     title: 'Rows and control',
     check: 'Two-line rows, a clear button, and opening from code.',
     Content: RowsAndControl,
+  },
+  {
+    title: 'Search',
+    check: 'Tap each search field: the list stays clear of the keyboard.',
+    // A ScrollView would swallow the first tap while the keyboard is up.
+    scrolls: false,
+    Content: Search,
   },
   {
     title: 'Positions',

@@ -29,11 +29,13 @@ This runs lint, type checking, tests and the build. It is exactly what CI runs.
 - `src/Trigger.tsx`: the button that opens the list.
 - `src/Menu.tsx`: the modal, and measuring where the trigger is.
 - `src/OptionList.tsx` and `src/OptionRow.tsx`: the list and its rows.
+- `src/SearchField.tsx` and `src/matchesQuery.ts`: the search field, and what counts as a match.
+- `src/useKeyboardTop.ts`: where the keyboard is.
 - `src/useMenuPhase.ts`: opening, closing and waiting for the keyboard.
 - `src/useMenuAnimation.ts`: the animations and the reduced motion setting.
-- `src/getMenuPosition.ts`: a plain function that places the list above or below the trigger.
+- `src/getMenuPosition.ts`: plain functions that place the list above or below the trigger, and clear of the keyboard.
 - `src/useTheme.ts`: the built-in colors, and changes to them.
-- `src/marks.tsx`: the arrow and the check mark, drawn without an icon library.
+- `src/marks.tsx`: the arrow, check mark and other small shapes, drawn without an icon library.
 - `src/moveFocus.ts`: moves focus for screen readers, and for the keyboard on the web.
 - `src/__tests__/`: the tests.
 

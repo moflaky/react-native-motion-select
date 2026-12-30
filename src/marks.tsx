@@ -20,6 +20,15 @@ export function Cross({ color }: MarkProps) {
   );
 }
 
+export function Magnifier({ color }: MarkProps) {
+  return (
+    <View style={styles.magnifier}>
+      <View style={[styles.glass, { borderColor: color }]} />
+      <View style={[styles.handle, { backgroundColor: color }]} />
+    </View>
+  );
+}
+
 // Right-to-left layouts would swap left and right, and point the shapes sideways.
 // The web never swaps them, and warns about this style.
 const UNMIRRORED = Platform.select({
@@ -40,6 +49,17 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', width: 14, height: 2, borderRadius: 1 },
   rising: { transform: [{ rotate: '-45deg' }] },
   falling: { transform: [{ rotate: '45deg' }] },
+  magnifier: { ...UNMIRRORED, width: 16, height: 16 },
+  glass: { width: 12, height: 12, borderWidth: 2, borderRadius: 6 },
+  handle: {
+    position: 'absolute',
+    left: 9,
+    top: 11,
+    width: 7,
+    height: 2,
+    borderRadius: 1,
+    transform: [{ rotate: '45deg' }],
+  },
   // Turning it leaves the shape low, so the margin lifts it back.
   check: { width: 7, height: 13, marginHorizontal: 4, marginBottom: 4 },
 });

@@ -485,6 +485,79 @@ describe('clearing', () => {
   });
 });
 
+describe('searching', () => {
+  const cities = [
+    { label: 'Lisbon', value: 'lis', description: 'Portugal' },
+    { label: 'Montréal', value: 'yul', description: 'Canada' },
+    { label: 'Oslo', value: 'osl', description: 'Norway' },
+  ];
+  const names = () => items().map((item) => item.props.accessibilityLabel);
+  const search = (text: string) =>
+    fireEvent.changeText(screen.getByLabelText('Search'), text);
+
+  it.each([
+    ['part of a label', 'LIS', ['Lisbon, Portugal']],
+    ['a label without its accent', 'montreal', ['Montréal, Canada']],
+    ['a description', 'nor', ['Oslo, Norway']],
+    ['spaces around the text', ' oslo ', ['Oslo, Norway']],
+  ])('finds %s', async (_, text, found) => {
+    await render(<Select options={cities} searchable />);
+    await open();
+    expect(items()).toHaveLength(3);
+
+    await search(text);
+    expect(names()).toEqual(found);
+  });
+
+  it('says when nothing matches', async () => {
+    await render(<Select options={cities} searchable emptyText="Nope" />);
+    await open();
+
+    await search('zzz');
+    expect(items()).toHaveLength(0);
+    expect(screen.getByText('Nope')).toBeOnTheScreen();
+  });
+
+  it('chooses a result, and starts afresh the next time', async () => {
+    const onChange = jest.fn();
+    await render(<Select options={cities} searchable onChange={onChange} />);
+    await open();
+    await search('oslo');
+    await fireEvent.press(option('Oslo, Norway'));
+    await finishClosing();
+    expect(onChange.mock.calls).toEqual([['osl']]);
+
+    await open();
+    expect(screen.getByLabelText('Search')).toHaveDisplayValue('');
+    expect(option('Montréal, Canada')).toBeOnTheScreen();
+  });
+
+  it('uses a custom filter', async () => {
+    await render(
+      <Select
+        options={cities}
+        searchable
+        filter={(city, query) => city.value === query}
+      />
+    );
+    await open();
+
+    await search('yul');
+    expect(names()).toEqual(['Montréal, Canada']);
+  });
+
+  it('keeps its size while results come and go', async () => {
+    await render(<Select options={cities} searchable />);
+    await open();
+    const size = () =>
+      stylesAround('Oslo, Norway').find((style) => style.top === 154)?.height;
+    const before = size();
+
+    await search('oslo');
+    expect(size()).toBe(before);
+  });
+});
+
 describe('from code', () => {
   it('opens and closes, but does not open when disabled', async () => {
     const ref = createRef<MotionSelectHandle>();

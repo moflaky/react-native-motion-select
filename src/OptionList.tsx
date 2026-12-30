@@ -1,15 +1,19 @@
-import type { RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import {
   Animated,
   FlatList,
   I18nManager,
+  Platform,
   StyleSheet,
+  Text,
   type HostInstance,
 } from 'react-native';
 
-import { getMenuPosition, type Rect } from './getMenuPosition';
+import { avoidKeyboard, getMenuPosition, type Rect } from './getMenuPosition';
 import { OptionRow } from './OptionRow';
-import type { Insets, MotionSelectProps, Theme } from './types';
+import { SearchField } from './SearchField';
+import type { Insets, MotionSelectProps, Option, Theme } from './types';
+import { useKeyboardTop } from './useKeyboardTop';
 import type { useMenuAnimation } from './useMenuAnimation';
 
 const BORDER = 1;
@@ -21,7 +25,10 @@ export type OptionListProps<T extends string | number> = Pick<
 > & {
   /** Where the trigger is, measured from the corner of the container. */
   trigger: Rect;
-  container: { width: number; height: number };
+  /** Where the modal was when it opened. */
+  container: Rect;
+  /** How tall the modal is now. Android shrinks it to fit a keyboard. */
+  currentHeight: number;
   /** Gets the selected row, or the first. */
   focusRef: RefObject<HostInstance | null>;
   getStyles: ReturnType<typeof useMenuAnimation>['getStyles'];
@@ -30,12 +37,18 @@ export type OptionListProps<T extends string | number> = Pick<
   gap: number;
   insets: Insets;
   theme: Theme;
+  /** Zero without a search field. */
+  searchHeight: number;
+  searchPlaceholder: string;
+  emptyText: string;
+  filter: (option: Option<T>, query: string) => boolean;
   onSelect: (value: T) => void;
 };
 
 export function OptionList<T extends string | number>({
   trigger,
   container,
+  currentHeight,
   focusRef,
   getStyles,
   options,
@@ -45,30 +58,49 @@ export function OptionList<T extends string | number>({
   gap,
   insets,
   theme,
+  searchHeight,
+  searchPlaceholder,
+  emptyText,
+  filter,
   menuStyle,
   renderOption,
   onSelect,
 }: OptionListProps<T>) {
-  const contentHeight = options.length * rowHeight + 2 * PADDING;
-  const { left, top, width, height, opensUpward } = getMenuPosition({
+  const [query, setQuery] = useState('');
+  const shown = query ? options.filter((each) => filter(each, query)) : options;
+
+  // An empty list still has room for its message.
+  const heightOf = (count: number) =>
+    Math.max(count, 1) * rowHeight + 2 * PADDING;
+  const frame = 2 * BORDER + searchHeight;
+  const position = getMenuPosition({
     trigger,
     container,
-    contentHeight: contentHeight + 2 * BORDER,
+    // Of all options, so that the list keeps its size during a search.
+    contentHeight: heightOf(options.length) + frame,
     maxHeight,
     gap,
     insets,
   });
+  const { left, top, width, opensUpward } = position;
+  // iOS draws the keyboard over the modal, and leaves its height alone.
+  const keyboardTop = useKeyboardTop() ?? Infinity;
+  const { height, shift } = avoidKeyboard({
+    position,
+    container,
+    visibleBottom: Math.min(currentHeight, keyboardTop - container.y),
+    insets,
+  });
+  const translateY = useAnimatedShift(shift);
   const animated = getStyles(height, opensUpward);
+
   // A thicker border from menuStyle would let a list that fits scroll by a hair.
-  const roomInside = height - 2 * BORDER;
-  const scrollable = contentHeight > roomInside;
-  const selectedIndex = options.findIndex((option) => option.value === value);
+  const overflow = heightOf(shown.length) - (height - frame);
+  const scrollable = overflow > 0;
+  const selectedIndex = shown.findIndex((option) => option.value === value);
   const focusIndex = Math.max(selectedIndex, 0);
   // Starting any further down would leave blank rows below the last option.
-  const lastStart = Math.max(
-    (contentHeight - roomInside - PADDING) / rowHeight,
-    0
-  );
+  const lastStart = Math.max((overflow - PADDING) / rowHeight, 0);
   const colors = {
     backgroundColor: theme.background,
     borderColor: theme.border,
@@ -81,42 +113,91 @@ export function OptionList<T extends string | number>({
 
   return (
     <Animated.View
-      style={[styles.window, side, { top, width, height }, animated.window]}
+      style={[
+        styles.place,
+        side,
+        { top, width, height },
+        searchHeight > 0 && { transform: [{ translateY }] },
+      ]}
     >
-      <Animated.View style={[styles.menu, colors, menuStyle, animated.content]}>
-        <FlatList
-          style={{ borderRadius }}
-          contentContainerStyle={styles.rows}
-          data={options}
-          keyExtractor={(option) => String(option.value)}
-          getItemLayout={(_, index) => ({
-            length: rowHeight,
-            offset: PADDING + rowHeight * index,
-            index,
-          })}
-          initialScrollIndex={Math.min(focusIndex, lastStart)}
-          scrollEnabled={scrollable}
-          showsVerticalScrollIndicator={scrollable}
-          renderItem={({ item, index }) => (
-            <OptionRow
-              ref={index === focusIndex ? focusRef : null}
-              option={item}
-              isSelected={index === selectedIndex}
-              height={rowHeight}
+      <Animated.View style={[styles.window, animated.window]}>
+        <Animated.View
+          style={[styles.menu, colors, menuStyle, animated.content]}
+        >
+          {searchHeight > 0 && (
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder={searchPlaceholder}
+              height={searchHeight}
               theme={theme}
-              onPress={() => onSelect(item.value)}
-              renderOption={renderOption}
             />
           )}
-        />
+          <FlatList
+            // A new list for each search, which starts at the top.
+            key={query}
+            style={{ borderRadius }}
+            contentContainerStyle={styles.rows}
+            data={shown}
+            keyExtractor={(option) => String(option.value)}
+            getItemLayout={(_, index) => ({
+              length: rowHeight,
+              offset: PADDING + rowHeight * index,
+              index,
+            })}
+            initialScrollIndex={query ? 0 : Math.min(focusIndex, lastStart)}
+            scrollEnabled={scrollable}
+            showsVerticalScrollIndicator={scrollable}
+            // Without this, the first tap would only hide the keyboard.
+            keyboardShouldPersistTaps="handled"
+            ListEmptyComponent={
+              <Text
+                style={[
+                  styles.empty,
+                  { color: theme.mutedText, fontFamily: theme.fontFamily },
+                ]}
+                accessibilityLiveRegion="polite"
+              >
+                {emptyText}
+              </Text>
+            }
+            renderItem={({ item, index }) => (
+              <OptionRow
+                ref={index === focusIndex ? focusRef : null}
+                option={item}
+                isSelected={index === selectedIndex}
+                height={rowHeight}
+                theme={theme}
+                onPress={() => onSelect(item.value)}
+                renderOption={renderOption}
+              />
+            )}
+          />
+        </Animated.View>
       </Animated.View>
     </Animated.View>
   );
 }
 
+function useAnimatedShift(shift: number) {
+  const [translateY] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    Animated.timing(translateY, {
+      toValue: shift,
+      // About as long as the keyboard takes.
+      duration: 250,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  }, [translateY, shift]);
+
+  return translateY;
+}
+
 const styles = StyleSheet.create({
   // box-none: the window covers the trigger while unfolding, but is empty there.
-  window: { position: 'absolute', pointerEvents: 'box-none' },
+  place: { position: 'absolute', pointerEvents: 'box-none' },
+  window: { flex: 1, pointerEvents: 'box-none' },
   // No overflow: 'hidden' here, as that would hide the shadow.
   menu: {
     flex: 1,
@@ -125,4 +206,5 @@ const styles = StyleSheet.create({
     boxShadow: '0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06)',
   },
   rows: { padding: PADDING },
+  empty: { padding: 14, fontSize: 16, textAlign: 'center' },
 });

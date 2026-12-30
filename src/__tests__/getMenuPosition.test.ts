@@ -1,4 +1,4 @@
-import { getMenuPosition, type Rect } from '../getMenuPosition';
+import { avoidKeyboard, getMenuPosition, type Rect } from '../getMenuPosition';
 
 // The usable area runs from y = 50 to y = 770.
 const defaults = {
@@ -146,5 +146,33 @@ describe('getMenuPosition', () => {
       top: 570,
       opensUpward: true,
     });
+  });
+});
+
+describe('avoidKeyboard', () => {
+  const avoid = (top: number, height: number, visibleBottom: number) =>
+    avoidKeyboard({
+      position: { left: 0, width: 200, opensUpward: false, top, height },
+      container: defaults.container,
+      insets: defaults.insets,
+      visibleBottom,
+    });
+
+  it('leaves the list alone without a keyboard, even at the very bottom', () => {
+    expect(avoid(500, 300, 800)).toEqual({ height: 300, shift: 0 });
+  });
+
+  it('leaves a list alone that is already clear of the keyboard', () => {
+    expect(avoid(100, 300, 500)).toEqual({ height: 300, shift: 0 });
+  });
+
+  it('moves the list up until it clears the keyboard', () => {
+    // From 400-700 to 192-492, 8 above the keyboard.
+    expect(avoid(400, 300, 500)).toEqual({ height: 300, shift: -208 });
+  });
+
+  it('also shrinks the list when there is too little room', () => {
+    // From the top inset at 50 to 8 above the keyboard.
+    expect(avoid(400, 300, 300)).toEqual({ height: 242, shift: -350 });
   });
 });

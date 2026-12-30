@@ -62,6 +62,14 @@ export type MotionSelectProps<T extends string | number> = {
   value: T | null;
   /** Called with the new value once the list has closed. */
   onChange: (value: T) => void;
+  /** Shows a search field above the options. */
+  searchable?: boolean;
+  /** Shown in the empty search field, and read by screen readers. Defaults to 'Search'. */
+  searchPlaceholder?: string;
+  /** Decides which options match. By default, looks for the text in labels and descriptions, ignoring case and accents. */
+  filter?: (option: Option<T>, query: string) => boolean;
+  /** Shown when there is nothing to list. Defaults to 'No results'. */
+  emptyText?: string;
   /** Shows a clear button while something is selected. Set your value to null in it. */
   onClear?: () => void;
   /** What screen readers call the clear button. Defaults to 'Clear'. */

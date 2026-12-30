@@ -1,6 +1,7 @@
 import { useImperativeHandle, useRef } from 'react';
 import { useWindowDimensions, type HostInstance } from 'react-native';
 
+import { matchesQuery } from './matchesQuery';
 import { Menu } from './Menu';
 import { Trigger } from './Trigger';
 import type { MotionSelectProps } from './types';
@@ -9,11 +10,16 @@ import { useMenuPhase } from './useMenuPhase';
 import { useTheme } from './useTheme';
 
 const NO_INSETS = { top: 0, bottom: 0 };
+const SEARCH_HEIGHT = 46;
 
 export function MotionSelect<T extends string | number>({
   options,
   value,
   onChange,
+  searchable = false,
+  searchPlaceholder = 'Search',
+  filter = matchesQuery,
+  emptyText = 'No results',
   onClear,
   clearLabel = 'Clear',
   onOpenChange,
@@ -39,6 +45,8 @@ export function MotionSelect<T extends string | number>({
   const triggerRef = useRef<HostInstance>(null);
   const theme = useTheme({ colorScheme, theme: themeChanges });
   const { fontScale } = useWindowDimensions();
+  // Rows grow with large text, but never shrink below the given height.
+  const scale = Math.max(fontScale, 1);
   const menuAnimation = useMenuAnimation({ animation, duration, easing });
   const { progress } = menuAnimation;
   const { phase, open, close, hide, finish } = useMenuPhase<T>({
@@ -81,8 +89,11 @@ export function MotionSelect<T extends string | number>({
         menuAnimation={menuAnimation}
         options={options}
         value={value}
-        // Rows grow with large text, but never shrink below the given height.
-        rowHeight={optionHeight * Math.max(fontScale, 1)}
+        rowHeight={optionHeight * scale}
+        searchHeight={searchable ? SEARCH_HEIGHT * scale : 0}
+        searchPlaceholder={searchPlaceholder}
+        filter={filter}
+        emptyText={emptyText}
         maxHeight={maxHeight}
         gap={gap}
         insets={insets}

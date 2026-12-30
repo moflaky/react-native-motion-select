@@ -27,3 +27,41 @@ export const cities = [
   description,
   icon: <CodeTile code={code} />,
 }));
+
+export const countries = [
+  'Argentina, Buenos Aires',
+  'Australia, Canberra',
+  'Austria, Vienna',
+  'Belgium, Brussels',
+  'Brazil, Brasília',
+  'Canada, Ottawa',
+  'Chile, Santiago',
+  'Colombia, Bogotá',
+  'Denmark, Copenhagen',
+  'Egypt, Cairo',
+  'Finland, Helsinki',
+  'France, Paris',
+  'Germany, Berlin',
+  'Greece, Athens',
+  'Iceland, Reykjavík',
+  'India, New Delhi',
+  'Ireland, Dublin',
+  'Italy, Rome',
+  'Japan, Tokyo',
+  'Kenya, Nairobi',
+  'Mexico, Mexico City',
+  'Morocco, Rabat',
+  'New Zealand, Wellington',
+  'Norway, Oslo',
+  'Peru, Lima',
+  'Poland, Warsaw',
+  'Portugal, Lisbon',
+  'South Korea, Seoul',
+  'Spain, Madrid',
+  'Sweden, Stockholm',
+  'Thailand, Bangkok',
+  'Vietnam, Hanoi',
+].map((country) => {
+  const [label = '', description] = country.split(', ');
+  return { label, value: label, description };
+});
