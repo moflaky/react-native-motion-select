@@ -10,6 +10,9 @@ import {
 import { Check } from './marks';
 import type { CommonProps, Option, Theme } from './types';
 
+// Above and below each row, so that selected neighbors don't blend into one block.
+const GAP = 1;
+
 type OptionRowProps<T extends string | number> = Pick<
   CommonProps<T>,
   'renderOption'
@@ -42,11 +45,11 @@ export function OptionRow<T extends string | number>({
       style={({ pressed }) => [
         styles.row,
         // Nested corners look even when the inner radius is the smaller one.
-        { height, borderRadius: Math.max(theme.radius - 4, 0) },
-        // Several highlighted rows in a row would blend into one block.
-        (pressed || (isSelected && !isMulti)) && {
-          backgroundColor: theme.highlight,
+        {
+          height: height - 2 * GAP,
+          borderRadius: Math.max(theme.radius - 4, 0),
         },
+        (isSelected || pressed) && { backgroundColor: theme.highlight },
         disabled && styles.disabled,
       ]}
       onPress={onPress}
@@ -93,7 +96,11 @@ export function OptionRow<T extends string | number>({
 }
 
 const styles = StyleSheet.create({
-  row: { justifyContent: 'center', paddingHorizontal: 10 },
+  row: {
+    justifyContent: 'center',
+    marginVertical: GAP,
+    paddingHorizontal: 10,
+  },
   content: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   disabled: { opacity: 0.4 },
   texts: { flex: 1, gap: 1 },
